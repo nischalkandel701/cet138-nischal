@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f9f5">
+    <title>Full stack development · Nischal Kandel</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="catalog.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <!-- Site header and primary navigation -->
+    <header>
+      <div class="shell bar">
+        <a class="brand" href="index.html">
+          <b class="mark">nk<span>.</span></b>
+          Nischal Kandel
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html#labs">Lab index</a>
+          <a href="index.html#profile">Profile</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Full-stack lesson explorer -->
+    <main class="shell lab" id="main" data-lab="full-stack">
+      <a class="back" href="index.html#labs">Lab index</a>
+      <p class="eyebrow">CET138 / FULL STACK DEVELOPMENT</p>
+      <h1>Request explorer<span>.</span></h1>
+      <p class="lead">
+        A full stack application connects a user interface, server-side logic
+        and a data source. This static portfolio uses a bundled catalogue to
+        demonstrate filtering and a JSON response. A server-backed version
+        could expose the same records through an API.
+      </p>
+
+      <div class="labgrid">
+        <section class="workbench">
+          <p class="eyebrow">INTERACTIVE DEMO</p>
+          <h2>Request explorer</h2>
+          <label for="topic">Lesson topic</label>
+          <select id="topic">
+            <option>All</option>
+            <option>HTML</option>
+            <option>CSS</option>
+            <option>Bootstrap</option>
+            <option>JavaScript</option>
+          </select>
+          <button id="request">Send request</button>
+          <p id="mode"></p>
+          <p id="trace" role="status"></p>
+          <ul id="results"></ul>
+          <details>
+            <summary>Response body</summary>
+            <pre id="json"></pre>
+          </details>
+        </section>
+
+        <aside>
+          <h2>Try it</h2>
+          <p>
+            Choose CSS and send the request. The response should contain two
+            lessons. Switch to Bootstrap and compare the count and returned
+            titles.
+          </p>
+          <h2>How it works</h2>
+          <p>
+            The page filters the bundled catalogue by topic, then packages the
+            matching lessons into a JSON object. It renders the results and
+            displays the response body. This project does not include an API
+            server; a full-stack version would handle the filtering in a GET
+            endpoint.
+          </p>
+        </aside>
+      </div>
+
+      <section class="source">
+        <h2>Code in focus</h2>
+        <pre><code>const lessons = globalThis.modulesCatalog.filter(
+  lesson =&gt; topic === &#x27;All&#x27; || lesson.topic === topic
+);
+const data = { topic, count: lessons.length, lessons };</code></pre>
+      </section>
+      <a class="next" href="html.html">Next lab · HTML</a>
+    </main>
+
+    <!-- Site footer -->
+    <footer>
+      <div class="shell">
+        <strong>Nischal Kandel</strong>
+        <span>CET138 · Student 250972515</span>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f9f5">
+    <title>HTML · Nischal Kandel</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <!-- Site header and primary navigation -->
+    <header>
+      <div class="shell bar">
+        <a class="brand" href="index.html">
+          <b class="mark">nk<span>.</span></b>
+          Nischal Kandel
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html#labs">Lab index</a>
+          <a href="index.html#profile">Profile</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- HTML registration form lesson -->
+    <main class="shell lab" id="main" data-lab="html">
+      <a class="back" href="index.html#labs">Lab index</a>
+      <p class="eyebrow">CET138 / HTML</p>
+      <h1>Registration form<span>.</span></h1>
+      <p class="lead">
+        HTML gives a document structure and describes the purpose of each
+        control. This workshop form uses associated labels, a fieldset, a
+        legend and typed inputs. The browser supplies focus behavior and
+        validation before the submit event fires.
+      </p>
+
+      <div class="labgrid">
+        <section class="workbench">
+          <p class="eyebrow">INTERACTIVE DEMO</p>
+          <h2>Registration form</h2>
+          <form id="signup">
+            <fieldset>
+              <legend>Workshop registration</legend>
+              <label for="attendee">Name</label>
+              <input
+                id="attendee"
+                name="attendee"
+                required
+                maxlength="60"
+                autocomplete="name"
+              >
+              <label for="email">Email address</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                required
+                autocomplete="email"
+              >
+              <label for="session">Workshop</label>
+              <select id="session" name="session">
+                <option>Semantic HTML</option>
+                <option>Accessible forms</option>
+              </select>
+            </fieldset>
+            <button>Preview registration</button>
+          </form>
+          <p role="status" id="receipt"></p>
+        </section>
+
+        <aside>
+          <h2>Try it</h2>
+          <p>
+            Submit the empty form, then try an incomplete email address. Follow
+            the browser’s validation prompt. With valid details, submit again
+            to see a local confirmation.
+          </p>
+          <h2>How it works</h2>
+          <p>
+            Clicking a label focuses its associated input. The required and
+            email constraints run in the browser. A small submit handler
+            produces the confirmation using textContent and keeps the entered
+            details on this page. A production service would validate the same
+            fields on its server.
+          </p>
+        </aside>
+      </div>
+
+      <section class="source">
+        <h2>Code in focus</h2>
+        <pre><code>&lt;label for=&quot;email&quot;&gt;Email address&lt;/label&gt;
+&lt;input type=&quot;email&quot; id=&quot;email&quot; name=&quot;email&quot; required&gt;</code></pre>
+      </section>
+      <a class="next" href="css.html">Next lab · CSS</a>
+    </main>
+
+    <!-- Site footer -->
+    <footer>
+      <div class="shell">
+        <strong>Nischal Kandel</strong>
+        <span>CET138 · Student 250972515</span>
+      </div>
+    </footer>
+  </body>
+</html>

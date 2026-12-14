@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f9f5">
+    <title>JavaScript · Nischal Kandel</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <!-- Site header and primary navigation -->
+    <header>
+      <div class="shell bar">
+        <a class="brand" href="index.html">
+          <b class="mark">nk<span>.</span></b>
+          Nischal Kandel
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html#labs">Lab index</a>
+          <a href="index.html#profile">Profile</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- JavaScript study queue -->
+    <main class="shell lab" id="main" data-lab="javascript">
+      <a class="back" href="index.html#labs">Lab index</a>
+      <p class="eyebrow">CET138 / JAVASCRIPT</p>
+      <h1>Study queue<span>.</span></h1>
+      <p class="lead">
+        JavaScript connects browser events to application state. This queue
+        stores tasks as objects with stable IDs and a completion flag. Adding,
+        completing or removing a task updates the array, then renders the
+        current filtered view.
+      </p>
+
+      <div class="labgrid">
+        <section class="workbench">
+          <p class="eyebrow">INTERACTIVE DEMO</p>
+          <h2>Study queue</h2>
+          <form id="queue">
+            <label for="task">New study task</label>
+            <input
+              id="task"
+              maxlength="80"
+              required
+              placeholder="Review CSS Grid"
+            >
+            <button>Add task</button>
+          </form>
+          <label for="filter">Show tasks</label>
+          <select id="filter">
+            <option>All</option>
+            <option>Active</option>
+            <option>Completed</option>
+          </select>
+          <p role="status" id="count"></p>
+          <ul id="tasks"></ul>
+        </section>
+
+        <aside>
+          <h2>Try it</h2>
+          <p>
+            Add two tasks, complete one and select Completed. Reload the page
+            to check persistence, then remove the completed task. The count
+            reflects the whole queue as the filter changes.
+          </p>
+          <h2>How it works</h2>
+          <p>
+            An event listener reads each action. Filtering derives a view
+            without deleting hidden tasks. JSON serialization saves the array
+            in localStorage when browser storage is available. User-entered
+            text is inserted as text nodes, so markup stays literal.
+          </p>
+        </aside>
+      </div>
+
+      <section class="source">
+        <h2>Code in focus</h2>
+        <pre><code>const visible = tasks.filter(task =&gt;
+  filter === &#x27;All&#x27; || task.done === (filter === &#x27;Completed&#x27;)
+);</code></pre>
+      </section>
+      <a class="next" href="full-stack.html">Next lab · Full stack development</a>
+    </main>
+
+    <!-- Site footer -->
+    <footer>
+      <div class="shell">
+        <strong>Nischal Kandel</strong>
+        <span>CET138 · Student 250972515</span>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f9f5">
+    <title>Bootstrap Framework · Nischal Kandel</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <!-- Site header and primary navigation -->
+    <header>
+      <div class="shell bar">
+        <a class="brand" href="index.html">
+          <b class="mark">nk<span>.</span></b>
+          Nischal Kandel
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html#labs">Lab index</a>
+          <a href="index.html#profile">Profile</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Bootstrap component lesson -->
+    <main class="shell lab" id="main" data-lab="bootstrap">
+      <a class="back" href="index.html#labs">Lab index</a>
+      <p class="eyebrow">CET138 / BOOTSTRAP FRAMEWORK</p>
+      <h1>Component bench<span>.</span></h1>
+      <p class="lead">
+        Bootstrap combines a mobile-first grid, spacing utilities and
+        JavaScript components. This isolated preview loads a bundled copy of
+        Bootstrap 5.3.3 so the framework styles and behavior are visible
+        independently of the portfolio’s own CSS.
+      </p>
+
+      <div class="labgrid">
+        <section class="workbench">
+          <p class="eyebrow">INTERACTIVE DEMO</p>
+          <h2>Component bench</h2>
+          <div class="choices">
+            <button id="compact" aria-pressed="false">Compact</button>
+            <button id="wide" aria-pressed="true">Available width</button>
+          </div>
+          <iframe
+            src="bench.html"
+            id="bench"
+            title="Interactive Bootstrap workshop schedule"
+          ></iframe>
+        </section>
+
+        <aside>
+          <h2>Try it</h2>
+          <p>
+            On a large screen, switch between Compact and Available width. At
+            576px of preview width the cards switch from one per row to two.
+            Expand Session details and activate it again to collapse.
+          </p>
+          <h2>How it works</h2>
+          <p>
+            The row and g-3 classes establish the grid and gutters. col-12
+            spans all twelve columns by default. col-sm-6 spans six from the
+            small breakpoint upwards. The collapse plugin reads data-bs-target,
+            toggles the panel and updates aria-expanded. The iframe width
+            determines which breakpoint applies.
+          </p>
+        </aside>
+      </div>
+
+      <section class="source">
+        <h2>Code in focus</h2>
+        <pre><code>&lt;div class=&quot;row g-3&quot;&gt;
+  &lt;div class=&quot;col-12 col-sm-6&quot;&gt;…&lt;/div&gt;
+&lt;/div&gt;</code></pre>
+      </section>
+      <a class="next" href="javascript.html">Next lab · JavaScript</a>
+    </main>
+
+    <!-- Site footer -->
+    <footer>
+      <div class="shell">
+        <strong>Nischal Kandel</strong>
+        <span>CET138 · Student 250972515</span>
+      </div>
+    </footer>
+  </body>
+</html>
