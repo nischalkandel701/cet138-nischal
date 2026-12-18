@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Summit log — Full stack development — Nischal Kandel</title>
+  <meta name="description" content="Post a message from a peak and trace its journey through the API.">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <script>
+    try {
+      if (localStorage.getItem('nk.theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+    document.documentElement.dataset.bsTheme = document.documentElement.dataset.theme;
+  </script>
+  
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="vendor/prism.min.js" data-manual></script>
+  <script defer src="assets/site.js"></script>
+  <style id="demo-css">
+.su-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(28px, 4vw, 70px);
+}
+.su-grid > * {
+  min-width: 0;
+}
+#su-form fieldset {
+  margin: 0 0 20px;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+#su-form legend,
+#su-form label {
+  padding: 0;
+  font-weight: 600;
+}
+.su-choices {
+  margin-top: 11px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.su-choices label {
+  cursor: pointer;
+  position: relative;
+}
+.su-choices label img {
+  width: 100%;
+  aspect-ratio: 1.5;
+  display: block;
+  object-fit: cover;
+}
+.su-choices label input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  inset: 50% auto auto 50%;
+}
+.su-choices span {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(13px, 1.1vw, 16px);
+}
+.su-choices input:checked + img {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.su-choices input:checked ~ span {
+  color: var(--orange);
+}
+.su-choices input:focus-visible ~ span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.su-choices label:hover img {
+  filter: brightness(1.12);
+}
+.su-line,
+.su-buttons,
+.su-history,
+.su-flow,
+.su-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.su-line,
+.su-history {
+  justify-content: space-between;
+}
+.summit button:not(.act) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+  min-height: 32px;
+  font-weight: 550;
+}
+.summit button:not(.act):hover {
+  color: var(--orange);
+}
+#su-length,
+#su-count {
+  color: var(--muted);
+  font: 400 13px var(--mono);
+}
+#su-alias,
+#su-message {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 3px;
+  margin: 6px 0 14px;
+  resize: vertical;
+}
+#su-message {
+  margin-bottom: 21px;
+}
+#su-message::placeholder,
+#su-alias::placeholder {
+  color: var(--muted);
+}
+.inspector {
+  background: #0c202e;
+  color: #f2f7ff;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 2.1vw, 34px);
+  gap: 21px;
+}
+.inspector h3,
+.su-entries h3 {
+  font-size: clamp(19px, 1.6vw, 24px);
+  letter-spacing: -0.03em;
+}
+#su-mode {
+  color: #b0d9fb;
+  font: 400 13px var(--mono);
+  text-align: right;
+}
+.su-flow {
+  font: 400 13px var(--mono);
+  gap: 14px;
+}
+.su-flow i {
+  flex: 1;
+  overflow: hidden;
+  height: 1px;
+  background: #62778b;
+}
+.su-flow i::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  transform: translateX(-100%);
+  background: #ff7b44;
+}
+.su-flow.running i::after {
+  animation: travel 0.45s ease;
+}
+.su-flow.running i + i::after,
+.su-flow.running i:last-of-type::after {
+  animation-delay: 0.34s;
+}
+@keyframes travel {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+.su-payload {
+  background: #05141e;
+  height: 230px;
+  flex: auto;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.su-payload pre,
+.su-payload p {
+  margin: 0;
+  font: 400 14px/1.55 var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.su-payload #su-route {
+  color: #89d0ff;
+}
+.su-payload #su-code {
+  color: #96eec3;
+  margin-top: 13px;
+}
+.inspector[data-error='true'] #su-code {
+  color: #ff9d79;
+}
+.su-history select {
+  min-width: 0;
+  max-width: 60%;
+  flex: 1;
+  padding: 9px 6px;
+  border: 1px solid #8393a1;
+  background: #0c202e;
+  color: white;
+  font-size: 14px;
+  border-radius: 3px;
+}
+.su-history button {
+  flex: none;
+}
+.summit .su-history button:hover {
+  color: #ffae80;
+}
+#su-status {
+  margin: 20px 0 25px;
+  color: var(--muted);
+  font-size: 15px;
+}
+#su-status[data-error='true'] {
+  color: var(--orange);
+}
+.su-entries {
+  border-block: 1px solid var(--line);
+  padding: 21px 0;
+}
+#su-count {
+  margin-left: 10px;
+  letter-spacing: 0;
+}
+#su-empty {
+  margin-top: 9px;
+  color: var(--muted);
+}
+#su-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#su-entries li {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 24px;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+#su-entries img {
+  aspect-ratio: 1.65;
+  width: 100%;
+  object-fit: cover;
+}
+#su-entries div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#su-entries small {
+  display: inline-block;
+  color: var(--muted);
+  margin-left: 12px;
+}
+#su-entries p {
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.su-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 890px) {
+  .su-grid {
+    grid-template-columns: 1fr;
+  }
+  .su-choices label img {
+    aspect-ratio: 1.8;
+  }
+  #su-entries li {
+    grid-template-columns: 90px 1fr;
+    gap: 13px;
+  }
+  .su-actions {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 530px) {
+  .su-choices {
+    gap: 10px;
+  }
+  .su-choices label img {
+    aspect-ratio: 1.28;
+  }
+  .su-choices span {
+    font-size: 12px;
+  }
+  .su-flow {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .su-history {
+    flex-wrap: wrap;
+  }
+  #su-mode {
+    font-size: 11px;
+  }
+  .su-payload pre,
+  .su-payload p {
+    font-size: 13px;
+  }
+  .su-history select {
+    max-width: 100%;
+    min-width: 127px;
+  }
+  .inspector {
+    padding: 14px;
+  }
+}
+#su-form fieldset {
+  margin-bottom: 0;
+}
+#su-expand {
+  display: block;
+  margin: 5px 0 16px;
+  font-size: 0.86rem;
+}
+#su-photo {
+  width: fit-content;
+  max-width: 94vw;
+  padding: 0;
+  border: 0;
+  background: #0c202e;
+  color: white;
+}
+#su-photo::backdrop {
+  background: rgb(0 10 20 / 0.84);
+}
+#su-full {
+  max-height: 72dvh;
+  max-width: 94vw;
+  height: auto;
+  width: auto;
+  display: block;
+}
+#su-photo figcaption {
+  padding: 13px 22px;
+  font-size: 15px;
+}
+#su-close:hover {
+  color: #ff966d;
+}
+  </style>
+</head>
+<body class="lesson stack-page" id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap nav-bar">
+      <a href="index.html#top" class="identity" aria-label="Nischal Kandel home"><svg width="70" height="36" class="monogram" viewBox="0 0 74 38" aria-hidden="true" fill="currentColor"><path d="M0 35 8 3h9l10 18 4.5-18H40l-8 32h-8L13.5 16 9 35zm36 0 8-32h9l-3.4 13.5L64 3h10L56 20 67 35H56l-8-12-3 12z"/></svg></a>
+      <nav id="navigation" aria-label="Primary">
+        <a href="index.html#top">Home</a>
+        <div class="demos-menu">
+          <button type="button" id="browse" aria-expanded="false" aria-controls="browse-list" class="current">Demos <svg class="i-down" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+          <div id="browse-list" hidden>
+            <a href="index.html#demos">All demos</a>
+            <a href="stack.html">Full stack development</a>
+            <a href="html.html">HTML</a>
+            <a href="css.html">CSS</a>
+            <a href="bootstrap.html">Bootstrap</a>
+            <a href="javascript.html">JavaScript</a>
+          </div>
+        </div>
+        <a href="index.html#about">About</a>
+      </nav>
+      <div class="prefs">
+        <button id="audio" type="button" aria-pressed="false" aria-label="Sound effects"><svg class="i-sound" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4M6 7v10m4-13v16m4-13v10m4-9v8m4-6v4"/></svg><span>Sound off</span></button>
+        <button id="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="i-moon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14a9 9 0 0 1-11-11A9 9 0 1 0 20.5 14Z"/></svg><svg class="i-sun" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2 2m11.6 11.6 2 2M4.2 19.8l2-2M17.8 6.2l2-2"/></svg></button>
+        <button id="nav-toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label="Navigation"><svg class="i-menu" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7H22 M2 16H22"/></svg><svg class="i-close" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <header class="lesson-head">
+      <div class="trail"><a href="index.html#demos">All demos</a> / <span>Full stack development</span></div>
+      <div class="lesson-line">
+        <h1>Summit log</h1>
+        <button class="subtle" type="button" id="source-open" aria-haspopup="dialog"><svg class="i-code" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18"/></svg> View code</button>
+      </div>
+      <p class="demo-hint">Pick a peak and add a guestbook entry. Edit your message, then try <strong>Test invalid POST</strong> and compare the responses in the request history.</p>
+    </header>
+    <section class="lab" aria-label="Summit log demo">
+      <h2 class="sr-only">Summit log controls and preview</h2>
+      <div id="experiment">
+<div class="summit">
+  <dialog id="su-photo" aria-labelledby="su-caption">
+    <figure>
+      <img id="su-full" alt="" src="photos/everest.jpg">
+      <figcaption class="su-line"><span id="su-caption"></span><button type="button" id="su-close">Close</button></figcaption>
+    </figure>
+  </dialog>
+  <div class="su-grid">
+    <form id="su-form" autocomplete="off">
+      <fieldset>
+        <legend>Choose a mountain</legend>
+        <div class="su-choices">
+          <label><input type="radio" name="peak" value="Everest" checked>
+            <img src="photos/everest.jpg" alt=""><span>Everest</span>
+          </label>
+          <label><input type="radio" name="peak" value="Manaslu">
+            <img src="photos/manaslu.jpg" alt=""><span>Manaslu</span>
+          </label>
+          <label><input type="radio" name="peak" value="Annapurna">
+            <img src="photos/annapurna.jpg" alt=""><span>Annapurna I</span>
+          </label>
+        </div>
+      </fieldset>
+      <button type="button" id="su-expand" aria-haspopup="dialog">View Everest photograph</button>
+      <div class="su-line">
+        <label for="su-alias">Display name</label>
+        <button type="button" id="su-example">Use example</button>
+      </div>
+      <input id="su-alias" name="alias" required maxlength="24" placeholder="Choose a nickname">
+      <div class="su-line">
+        <label for="su-message">Message</label>
+        <span id="su-length">0 / 120</span>
+      </div>
+      <textarea id="su-message" name="message" rows="3" required maxlength="120" placeholder="What did you see from the pass?"></textarea>
+      <div class="su-buttons">
+        <button class="act" id="su-submit" type="submit">Add entry</button>
+        <button type="button" id="su-cancel" hidden>Cancel edit</button>
+      </div>
+    </form>
+    <section class="inspector" aria-labelledby="inspector-heading">
+      <div class="su-line">
+        <h3 id="inspector-heading">Request inspector</h3>
+        <span id="su-mode">Connecting…</span>
+      </div>
+      <div class="su-flow" aria-hidden="true">
+        <span>Client</span><i></i><span id="su-api">API</span><i></i><span id="su-store">Storage</span>
+      </div>
+      <div class="su-payload" tabindex="0" role="region" aria-label="HTTP method, request and response">
+        <p id="su-route"></p>
+        <pre id="su-request"></pre>
+        <p id="su-code"></p>
+        <pre id="su-response"></pre>
+      </div>
+      <div class="su-history">
+        <select id="su-history" aria-label="Inspect a previous request"><option>Request history</option></select>
+        <button type="button" id="su-invalid">Test invalid POST</button>
+      </div>
+    </section>
+  </div>
+  <p id="su-status" role="status"></p>
+  <section class="su-entries" aria-labelledby="log-heading">
+    <div class="su-line">
+      <h3 id="log-heading">Guestbook <span id="su-count"></span></h3>
+      <button type="button" id="su-refresh">Refresh</button>
+    </div>
+    <p id="su-empty">Choose a mountain and add your first message to see it here.</p>
+    <ul id="su-entries"></ul>
+  </section>
+</div>
+      </div>
+    </section>
+    <section class="learn" aria-labelledby="how">
+      <h2 id="how">How the guestbook works</h2>
+      <p class="lesson-intro">Full stack development connects the front end that people interact with to a back end that processes requests and stores data. In this guestbook, the browser displays each entry, a Node.js server checks it and a JSON file preserves it across restarts.</p>
+      <div class="guide">
+        <div>
+          <h3>What travels over the network?</h3>
+          <p>The browser first asks for a static HTML page. With the local server running, the page then uses <code>fetch</code> to talk to an application programming interface (API). Each entry travels as JSON. The browser reads the status and body before changing the guestbook.</p>
+          <h3>Follow one record</h3>
+          <p><code>POST</code> creates a record and returns <code>201</code> with its assigned ID. <code>GET</code> reads the list. <code>PUT</code> replaces the selected record at its existing ID, and <code>DELETE</code> removes it after confirmation. Try Refresh after an edit to check the saved version.</p>
+          <h3>Why validate twice?</h3>
+          <p>The invalid request deliberately sends an empty message past the form. The API checks the values independently and returns <code>422</code> without writing a record. A missing ID returns <code>404</code>. The thirteenth entry returns <code>409</code> because the log holds twelve.</p>
+        </div>
+        <div>
+          <figure class="snip">
+            <figcaption>server.mjs</figcaption>
+            <pre><code class="language-javascript">if (method === 'PUT') {
+  const updated = { id, ...input };
+  log.entries[index] = updated;
+  await save(file, log);
+  return [200, updated];
+}</code></pre>
+          </figure>
+          <p>A single Node.js process queues changes and replaces the JSON file after writing it in full. This prevents two requests from claiming the last slot. A database with transactions would be a better fit for multiple servers.</p>
+          <h3>Try the server locally</h3>
+          <p>Opening the page directly runs a labelled simulation in browser storage. For live HTTP, run <code>node server.mjs</code> in the extracted folder using Node.js 18 or later and open <code>http://127.0.0.1:8000/stack.html</code>. The two modes keep separate entries.</p>
+        </div>
+      </div>
+      <div class="reading">
+        <strong>Further reading</strong>
+        <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods" target="_blank" rel="noopener">HTTP methods</a>
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch" target="_blank" rel="noopener">Fetch</a>
+        <a href="https://nodejs.org/api/fs.html" target="_blank" rel="noopener">Node.js file system</a>
+      </div>
+    </section>
+  </main>
+  <nav aria-label="Project navigation" class="pager">
+    <div class="wrap">
+      <a href="index.html#demos"><small>Portfolio</small>All demos</a>
+      <a href="html.html"><small>Next demo</small>Mountain flight</a>
+    </div>
+  </nav>
+  <dialog id="reader" aria-labelledby="reader-heading">
+    <div class="reader-contents">
+      <div class="lesson-line">
+        <h2 id="reader-heading">Demo source</h2>
+        <button type="button" id="source-close" aria-label="Close source"><svg class="i-close" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <div class="lesson-line">
+        <select id="source-choice" aria-label="Source file">
+          <option value="experiment/markup">HTML</option>
+          <option value="demo-css/css">CSS</option>
+          <option value="demo-js/javascript">JavaScript</option>
+          <option value="server-source/javascript">Server (Node.js)</option>
+        </select>
+        <button class="subtle" id="copy-code" type="button" aria-live="polite">Copy code</button>
+      </div>
+      <pre tabindex="0" role="region" aria-label="Code listing"><code id="source-code"></code></pre>
+    </div>
+  </dialog>
+  <script id="server-source" type="text/plain">
+import { randomUUID } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import { mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const site = fileURLToPath(new URL('.', import.meta.url));
+const collection = '/api/entries';
+const peaks = ['Everest', 'Annapurna', 'Manaslu'];
+const capacity = 12;
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.map': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.avif': 'image/avif',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function validationError(input) {
+  if (!['alias', 'peak', 'message'].every((key) => typeof input?.[key] === 'string')) {
+    return 'Send a peak, alias and message as text.';
+  }
+  if (!peaks.includes(input.peak)) return 'Choose an available peak.';
+  for (const [key, limit] of [
+    ['alias', 24],
+    ['message', 120],
+  ]) {
+    const text = input[key].trim();
+    if (!text || text.length > limit) {
+      return 'Enter a nonblank ' + key + ' of up to ' + limit + ' characters.';
+    }
+    if (/[\uD800-\uDFFF]/u.test(text)) return 'Use valid Unicode text.';
+  }
+}
+
+async function load(file) {
+  try {
+    const log = JSON.parse(await readFile(file, 'utf8'));
+    if (
+      !Number.isSafeInteger(log.nextId) ||
+      log.nextId < 1 ||
+      !Array.isArray(log.entries) ||
+      log.entries.length > capacity ||
+      log.entries.some(
+        (entry) =>
+          validationError(entry) ||
+          !Number.isSafeInteger(entry.id) ||
+          entry.id < 1 ||
+          entry.id >= log.nextId
+      )
+    ) {
+      throw new Error('Invalid guestbook data.');
+    }
+    return log;
+  } catch (error) {
+    if (error.code === 'ENOENT') return { nextId: 1, entries: [] };
+    throw error;
+  }
+}
+
+async function save(file, log) {
+  const temporary = file + '.' + randomUUID() + '.tmp';
+  const handle = await open(temporary, 'wx', 0o600);
+  try {
+    try {
+      await handle.writeFile(JSON.stringify(log, null, 2) + '\n');
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await rename(temporary, file);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+}
+
+function guestbook(root) {
+  const directory = join(root, 'data');
+  const file = join(directory, 'summit.json');
+  let queue = Promise.resolve();
+
+  async function change(method, input, id) {
+    const log = await load(file);
+    if (method === 'GET') return [200, { entries: log.entries }];
+    if (method === 'POST') {
+      if (log.entries.length >= capacity) {
+        return [409, { error: 'Log full. Delete an entry before adding another.' }];
+      }
+      const entry = { id: log.nextId++, ...input };
+      log.entries.unshift(entry);
+      await mkdir(directory, { recursive: true });
+      await save(file, log);
+      return [201, entry];
+    }
+
+    const index = log.entries.findIndex((entry) => entry.id === id);
+    if (index < 0) return [404, { error: 'Entry not found. Refresh the log.' }];
+    if (method === 'PUT') {
+      const updated = { id, ...input };
+      log.entries[index] = updated;
+      await save(file, log);
+      return [200, updated];
+    }
+    log.entries.splice(index, 1);
+    await save(file, log);
+    return [200, { deleted: id }];
+  }
+
+  return (method, input, id) => {
+    const result = queue.then(() => change(method, input, id));
+    queue = result.catch(() => {});
+    return result;
+  };
+}
+
+async function writeEntry(req, transact, id) {
+  const type = req.headers['content-type']?.split(';')[0].trim().toLowerCase();
+  if (type !== 'application/json') return [415, { error: 'Expected application/json.' }];
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 4096) return [413, { error: 'Request too large.' }];
+    chunks.push(chunk);
+  }
+  let input;
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    input = JSON.parse(decoder.decode(Buffer.concat(chunks)));
+  } catch {
+    return [400, { error: 'Expected a valid JSON body.' }];
+  }
+  const error = validationError(input);
+  if (error) return [422, { error }];
+  const fields = { peak: input.peak, alias: input.alias.trim(), message: input.message.trim() };
+  return transact(req.method, fields, id);
+}
+
+async function publicFile(root, path) {
+  const page = /^\/[\w-]+\.html$/.test(path);
+  const asset = /^\/(?:assets|photos|vendor)\/(?:[\w-]+\/)*[\w-][\w.-]*$/.test(path);
+  const type = types[extname(path).toLowerCase()];
+  if ((page || asset) && type) {
+    const file = join(root, path);
+    try {
+      if ((await realpath(file)) === file) return [200, await readFile(file), type];
+    } catch {}
+  }
+  return [404, { error: 'Page not found.' }];
+}
+
+export function makeServer(directory = site) {
+  const root = realpathSync(directory);
+  const transact = guestbook(root);
+
+  async function route(req) {
+    const { method, headers } = req;
+    const port = req.socket.localPort;
+    const suffix = port === 80 ? '' : ':' + port;
+    const host = headers.host?.toLowerCase();
+    if (host !== '127.0.0.1' + suffix && host !== 'localhost' + suffix) {
+      return [403, { error: 'Use the local server address.' }];
+    }
+    const path = req.url.split('?')[0];
+    if (method === 'GET' || method === 'HEAD') {
+      if (path === collection) return transact('GET');
+      return publicFile(root, path === '/' ? '/index.html' : path);
+    }
+    if (
+      headers.origin &&
+      headers.origin !== 'http://' + host &&
+      headers.origin !== 'https://' + host
+    ) {
+      return [403, { error: 'Open the demo from the local server.' }];
+    }
+    if (method === 'POST' && path === collection) return writeEntry(req, transact);
+    const match = path.match(/^\/api\/entries\/(\d+)$/);
+    if (method === 'PUT' && match) return writeEntry(req, transact, Number(match[1]));
+    if (method === 'DELETE' && match) return transact('DELETE', null, Number(match[1]));
+    return [404, { error: 'Unknown endpoint.' }];
+  }
+
+  return createServer(async (req, res) => {
+    const [status, body, type] = await route(req).catch(() => [
+      503,
+      { error: 'Guestbook unavailable. Try again shortly.' },
+    ]);
+    const bytes = type ? body : Buffer.from(JSON.stringify(body));
+    res.writeHead(status, {
+      'Content-Type': type || 'application/json; charset=utf-8',
+      'Content-Length': bytes.length,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Summit-API': '1',
+    });
+    res.end(req.method === 'HEAD' ? undefined : bytes);
+  });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const port = args.length === 0 ? 8000 : Number(args[1]);
+  if (
+    (args.length && (args[0] !== '--port' || args.length !== 2)) ||
+    !Number.isInteger(port) ||
+    port < 0 ||
+    port > 65535
+  ) {
+    console.error('Usage: node server.mjs [--port 8080]');
+    process.exitCode = 1;
+  } else {
+    const server = makeServer();
+    server.on('error', (error) => {
+      console.error(
+        error.code === 'EADDRINUSE'
+          ? 'Port in use. Try node server.mjs --port ' + (port === 8080 ? 8000 : 8080)
+          : error.message
+      );
+      process.exitCode = 1;
+    });
+    server.listen(port, '127.0.0.1', () => {
+      console.log('Open http://127.0.0.1:' + server.address().port + '/  (Ctrl+C to stop)');
+    });
+  }
+}
+
+  </script>
+  <script>
+    window.initialMarkup = document.getElementById('experiment').innerHTML.trim();
+  </script>
+  <script id="demo-js">
+(() => {
+  const find = (name) => document.getElementById('su-' + name);
+  const form = find('form'),
+    inspector = document.querySelector('.inspector');
+  const url = '/api/entries',
+    key = 'nk.summit.v1';
+  const photos = { Everest: 'everest', Annapurna: 'annapurna', Manaslu: 'manaslu' };
+  const labels = {
+    200: 'OK',
+    201: 'Created',
+    400: 'Bad Request',
+    403: 'Forbidden',
+    404: 'Not Found',
+    409: 'Conflict',
+    422: 'Unprocessable Content',
+    503: 'Service Unavailable',
+  };
+  const history = [];
+  let live = false,
+    persistent = true,
+    busy = false,
+    editing = null;
+  let draft = null;
+  let entries = [],
+    store = { nextId: 1, entries: [] };
+
+  function valid(body) {
+    return (
+      body &&
+      Object.hasOwn(photos, body.peak) &&
+      typeof body.alias === 'string' &&
+      body.alias.trim() &&
+      body.alias.length <= 24 &&
+      typeof body.message === 'string' &&
+      body.message.trim() &&
+      body.message.length <= 120
+    );
+  }
+
+  function simulate(method, body, id) {
+    if (persistent) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key));
+        if (!parsed) store = { nextId: 1, entries: [] };
+        else if (
+          Number.isSafeInteger(parsed.nextId) &&
+          parsed.nextId > 0 &&
+          Array.isArray(parsed.entries) &&
+          parsed.entries.length <= 12 &&
+          parsed.entries.every(
+            (e) => valid(e) && Number.isSafeInteger(e.id) && e.id > 0 && e.id < parsed.nextId
+          )
+        )
+          store = parsed;
+        else persistent = false;
+      } catch {
+        persistent = false;
+      }
+    }
+    if (method === 'GET') return [200, { entries: store.entries.slice() }];
+    if (method !== 'DELETE' && !valid(body))
+      return [422, { error: 'Enter a valid mountain, name and message.' }];
+    const index = store.entries.findIndex((e) => e.id === id);
+    if (method !== 'POST' && index < 0)
+      return [404, { error: 'Entry not found. Refresh the log.' }];
+    let result;
+    if (method === 'POST') {
+      if (store.entries.length >= 12)
+        return [409, { error: 'Log full. Delete an entry before adding another.' }];
+      const entry = { id: store.nextId++, ...body };
+      store.entries.unshift(entry);
+      result = [201, entry];
+    } else if (method === 'PUT') {
+      const entry = { id, ...body };
+      store.entries[index] = entry;
+      result = [200, entry];
+    } else {
+      store.entries.splice(index, 1);
+      result = [200, { deleted: id }];
+    }
+    if (persistent) {
+      try {
+        localStorage.setItem(key, JSON.stringify(store));
+      } catch {
+        persistent = false;
+      }
+    }
+    return result;
+  }
+
+  async function send(path, options) {
+    const control = new AbortController();
+    const timer = setTimeout(() => control.abort(), 6500);
+    try {
+      const response = await fetch(path, { ...options, cache: 'no-store', signal: control.signal });
+      if (options.method === 'HEAD') {
+        await response.text();
+        return response.ok && response.headers.get('X-Summit-API') === '1';
+      }
+      return [response.status, await response.json()];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const pathFor = (id) => (id === null ? url : url + '/' + id);
+  function request(method, body, id) {
+    if (!live) return simulate(method, body, id);
+    const options = { method };
+    if (body) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(body);
+    }
+    return send(pathFor(id), options);
+  }
+
+  function display(request) {
+    find('route').textContent = request.route;
+    find('request').textContent = request.body ? JSON.stringify(request.body, null, 2) : '';
+    find('code').textContent = request.status
+      ? request.status + ' ' + (labels[request.status] || '')
+      : 'Connection error';
+    find('response').textContent = JSON.stringify(request.result, null, 2);
+    inspector.dataset.error = !request.status || request.status >= 400;
+    inspector.querySelector('.su-payload').scrollTop = 0;
+  }
+  function inspect(method, body, id, status, result) {
+    history.unshift({ route: method + ' ' + pathFor(id), body, status, result });
+    if (history.length > 12) history.pop();
+    find('history').replaceChildren(
+      ...history.map(
+        (item, i) =>
+          new Option(
+            (i === 0 ? 'Latest — ' : '') +
+              item.route.split(' ')[0] +
+              ' ' +
+              (item.status || 'error'),
+            String(i)
+          )
+      )
+    );
+    display(history[0]);
+    const flow = inspector.querySelector('.su-flow');
+    flow.classList.remove('running');
+    void flow.offsetWidth;
+    flow.classList.add('running');
+  }
+  find('history').addEventListener('change', (event) =>
+    display(history[Number(event.target.value)])
+  );
+  function announce(text, failed = false) {
+    find('status').textContent = text;
+    find('status').dataset.error = failed;
+  }
+  function count() {
+    find('length').textContent = find('message').value.length + ' / 120';
+  }
+  function photograph() {
+    const key = photos[form.elements.peak.value];
+    const [name, author] = {
+      everest: ['Everest and Nuptse', 'Konstantin Viktorov'],
+      manaslu: ['Manaslu', 'Samdesherpa'],
+      annapurna: ['Annapurna I', 'Wang Lama Humla'],
+    }[key];
+    find('full').src = 'photos/' + key + '.jpg';
+    find('full').alt = name;
+    find('caption').textContent = name + ' by ' + author;
+    find('expand').textContent = 'View ' + name + ' photograph';
+  }
+  form.elements.peak.forEach((option) => option.addEventListener('change', photograph));
+  find('expand').addEventListener('click', () => find('photo').showModal());
+  find('close').addEventListener('click', () => find('photo').close());
+  photograph();
+  function changeMode(entry = null) {
+    if (entry && editing === null) {
+      draft = {
+        peak: form.elements.peak.value,
+        alias: find('alias').value,
+        message: find('message').value,
+      };
+    }
+    editing = entry?.id ?? null;
+    const values = entry || draft;
+    if (values) {
+      form.elements.peak.value = values.peak;
+      find('alias').value = values.alias;
+    }
+    if (!entry) draft = null;
+    photograph();
+    find('message').value = values?.message || '';
+    find('submit').textContent = entry ? 'Save changes' : 'Add entry';
+    find('cancel').hidden = !entry;
+    find('example').hidden = !!entry;
+    count();
+  }
+  function action(text, fn) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    button.addEventListener('click', fn);
+    return button;
+  }
+  function row(entry) {
+    const li = document.createElement('li');
+    const photo = new Image();
+    photo.src = 'photos/' + photos[entry.peak] + '.jpg';
+    photo.alt = '';
+    const info = document.createElement('div'),
+      author = document.createElement('strong');
+    const peak = document.createElement('small'),
+      message = document.createElement('p');
+    author.textContent = entry.alias;
+    peak.textContent = entry.peak === 'Annapurna' ? 'Annapurna I' : entry.peak;
+    message.textContent = entry.message;
+    info.append(author, peak, message);
+    const controls = document.createElement('div');
+    controls.className = 'su-actions';
+    const edit = action('Edit', () => {
+      changeMode(entry);
+      form.scrollIntoView({ block: 'center' });
+      find('message').focus({ preventScroll: true });
+    });
+    const remove = action('Delete', () => {
+      const cancel = action('Cancel', () => {
+        controls.replaceChildren(edit, remove);
+        remove.focus();
+      });
+      const confirm = action('Confirm', () => transact('DELETE', null, entry.id));
+      controls.replaceChildren('Delete this entry?', cancel, confirm);
+      cancel.focus();
+    });
+    controls.append(edit, remove);
+    li.append(photo, info, controls);
+    return li;
+  }
+  function lock(value) {
+    busy = value;
+    document
+      .querySelectorAll('.summit button,.summit input,.summit textarea,.summit select')
+      .forEach((el) => {
+        el.disabled = value;
+      });
+  }
+
+  async function transact(method, body = null, id = null) {
+    if (busy) return;
+    const focus = document.activeElement;
+    lock(true);
+    try {
+      const [status, result] = await request(method, body, id);
+      find('store').textContent = live ? 'JSON file' : persistent ? 'Local storage' : 'Memory';
+      inspect(method, body, id, status, result);
+      if (status >= 400) {
+        announce(status + ' — ' + result.error + ' No changes saved.', true);
+        return;
+      }
+      if (method === 'GET') entries = result.entries.slice();
+      if (method === 'POST') entries.unshift(result);
+      if (method === 'PUT') entries = entries.map((entry) => (entry.id === id ? result : entry));
+      if (method === 'DELETE') entries = entries.filter((entry) => entry.id !== id);
+      if (!live) entries = store.entries.slice();
+      if (
+        method === 'POST' ||
+        method === 'PUT' ||
+        (editing !== null && !entries.some((e) => e.id === editing))
+      )
+        changeMode();
+      find('entries').replaceChildren(...entries.map(row));
+      find('count').textContent = entries.length + ' / 12';
+      find('empty').hidden = entries.length !== 0;
+      const verb = {
+        GET: 'Guestbook loaded.',
+        POST: 'Entry added.',
+        PUT: 'Entry updated.',
+        DELETE: 'Entry deleted.',
+      };
+      const where = live
+        ? 'Node.js saves changes to a local JSON file.'
+        : persistent
+          ? 'This simulation uses browser storage.'
+          : 'Storage is unavailable. Changes last until reload.';
+      announce(status + ' — ' + verb[method] + ' ' + where);
+    } catch {
+      inspect(method, body, id, 0, { error: 'Could not reach the server.' });
+      announce('Check the local server and refresh the guestbook before trying again.', true);
+    } finally {
+      lock(false);
+      if (focus && focus !== document.body && document.activeElement === document.body) {
+        (focus.isConnected && !focus.hidden ? focus : find('refresh')).focus({
+          preventScroll: true,
+        });
+      }
+    }
+  }
+  find('message').addEventListener('input', count);
+  find('cancel').addEventListener('click', () => {
+    changeMode();
+    find('alias').focus();
+  });
+  find('example').addEventListener('click', () => {
+    find('alias').value = 'Alex Rai';
+    find('message').value = 'The first light crossed the ridge just as we reached the pass.';
+    count();
+    find('submit').focus();
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    data.alias = data.alias.trim();
+    data.message = data.message.trim();
+    if (!valid(data)) {
+      announce('Enter a name and a message with at least one visible character.', true);
+      find(data.alias ? 'message' : 'alias').focus();
+      return;
+    }
+    transact(editing === null ? 'POST' : 'PUT', data, editing);
+  });
+  find('refresh').addEventListener('click', () => transact('GET'));
+  find('invalid').addEventListener('click', () =>
+    transact('POST', { peak: form.elements.peak.value, alias: 'Test', message: '' })
+  );
+  async function start() {
+    lock(true);
+    if (/^https?:$/.test(location.protocol)) {
+      try {
+        live = await send(location.pathname, { method: 'HEAD' });
+      } catch {
+        live = false;
+      }
+    }
+    find('mode').textContent = live ? 'Live HTTP' : 'Simulation';
+    find('api').textContent = live ? 'Node.js API' : 'Mock API';
+    lock(false);
+    transact('GET');
+  }
+  start();
+})();
+  </script>
+  <footer class="footer wrap">
+    <span>Nischal Kandel</span>
+    <a href="credits.html">Photography &amp; credits</a>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>

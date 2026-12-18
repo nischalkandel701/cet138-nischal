@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mountain flight — HTML — Nischal Kandel</title>
+  <meta name="description" content="Create a boarding pass and save your flight to a calendar.">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <script>
+    try {
+      if (localStorage.getItem('nk.theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+    document.documentElement.dataset.bsTheme = document.documentElement.dataset.theme;
+  </script>
+  
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="vendor/prism.min.js" data-manual></script>
+  <script defer src="assets/site.js"></script>
+  <style id="demo-css">
+.flight {
+  container: flights / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: start;
+  color: var(--ink, #11202b);
+}
+.flight :is(input, select, button) {
+  font: inherit;
+  color: inherit;
+}
+.flight :is(button, summary, select, input[type='radio']) {
+  cursor: pointer;
+}
+.flight :is(form, .fl-preview, .fl-pair > div) {
+  min-width: 0;
+}
+.flight :is(.fl-row, .fl-actions, .fl-stub) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.flight :is(label, legend) {
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+.flight :is(input:not([type='radio']), select) {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #a1acb4;
+  border-radius: 3px;
+  margin-top: 5px;
+  background: transparent;
+  font-size: 16px;
+}
+.flight input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.flight #visitor {
+  margin-bottom: 15px;
+}
+.flight :is(input, select):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.flight input:user-invalid {
+  border-color: #ba341e;
+}
+.flight #fl-privacy,
+.flight #pass-result {
+  display: block;
+  color: var(--muted, #495b67);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin: 7px 0 0;
+}
+.flight .fl-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 19px;
+  gap: 14px;
+}
+.flight fieldset {
+  margin: 19px 0 20px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.flight legend {
+  padding: 0;
+}
+.flight fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-right: 22px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.flight input[type='radio'] {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #b73d20;
+}
+.flight .fl-actions {
+  justify-content: flex-start;
+  column-gap: 23px;
+}
+.flight .fl-actions[hidden] {
+  display: none;
+}
+.flight .fl-primary {
+  background: var(--ink, #11202b);
+  color: var(--paper, #fff);
+  border-radius: 3px;
+  border: 0;
+  padding: 12px 21px;
+  font-size: 0.94rem;
+  font-weight: 650;
+  transition: background 0.18s;
+}
+.flight .fl-primary:hover {
+  background: #bb381b;
+  color: white;
+}
+.flight .fl-link {
+  border: 0;
+  background: none;
+  font-size: 0.88rem;
+  padding: 2px 0;
+  text-underline-offset: 0.2em;
+  text-decoration: underline;
+  color: inherit;
+}
+.flight .fl-link:hover {
+  text-decoration-thickness: 2px;
+}
+.flight details {
+  margin-top: 23px;
+  border-top: 1px solid #99a6b0;
+}
+.flight summary {
+  padding-top: 14px;
+  font-weight: 600;
+  font-size: 0.93rem;
+}
+.flight table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.82rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.flight th:first-child {
+  width: 20%;
+}
+.flight caption {
+  text-align: left;
+  margin: 12px 0;
+}
+.flight :is(th, td) {
+  padding: 8px 4px 8px 0;
+  border-top: 1px solid #99a6b0;
+}
+.flight td:last-child {
+  font-family: var(--mono, monospace);
+  font-size: 0.78rem;
+}
+
+#fl-ticket {
+  color: #11202b;
+  background: #fff;
+  border: 1px solid #bcc7cf;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+#fl-ticket:focus {
+  outline: none;
+}
+#fl-ticket:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.flight .fl-photo {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  aspect-ratio: 2.65;
+  min-height: 168px;
+  background: #13232e;
+  padding: clamp(18px, 2.2cqw, 28px);
+}
+.flight .fl-photo img,
+.flight .fl-photo::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 38%;
+  z-index: -2;
+}
+.flight .fl-photo img[src$='everest.jpg'] {
+  object-position: 33% 38%;
+}
+.flight .fl-photo::after {
+  content: '';
+  background: linear-gradient(transparent 15%, rgba(1, 14, 23, 0.08) 30%, rgba(1, 14, 23, 0.83));
+  z-index: -1;
+}
+.flight #fl-heading {
+  margin: 0;
+  color: white;
+  letter-spacing: -0.05em;
+  font-size: clamp(32px, 4.6cqw, 58px);
+  font-weight: 650;
+  line-height: 1.02;
+}
+.flight #fl-ticket dl {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr auto;
+  gap: 19px 12px;
+  margin: 0;
+  padding: clamp(18px, 2.2cqw, 28px);
+}
+.flight .fl-name {
+  grid-column: span 2;
+  min-width: 0;
+}
+.flight #fl-ticket dt {
+  letter-spacing: 0.07em;
+  color: #536370;
+  font: 500 0.72rem/1.4 var(--mono, monospace);
+  text-transform: uppercase;
+}
+.flight #fl-ticket dd {
+  margin: 4px 0 0;
+  font-size: clamp(1rem, 1.68cqw, 1.3rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+.flight .fl-stub {
+  border-top: 1px dashed #91a1ac;
+  padding: 18px clamp(18px, 2.2cqw, 28px);
+}
+.flight .fl-stub strong {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+.flight .fl-stub span {
+  display: block;
+  color: #526270;
+  font-size: 0.78rem;
+}
+.flight .fl-reference {
+  width: clamp(170px, 22cqw, 260px);
+  margin: 0 -0.9em 0 0;
+}
+.flight #fl-bars {
+  width: 100%;
+  height: 36px;
+  display: block;
+}
+.flight #fl-code {
+  margin-top: 3px;
+  text-align: center;
+  font: 0.72rem var(--mono, monospace);
+  letter-spacing: 0.34em;
+}
+.flight #pass-result {
+  margin: 15px 0;
+}
+@container flights (max-width: 930px) {
+  .flight .fl-pair {
+    grid-template-columns: 1fr;
+  }
+  .flight .fl-reference {
+    margin-right: 0;
+  }
+}
+@container flights (max-width: 804px) {
+  .flight :is(#pass-form, .fl-preview) {
+    grid-column: 1 / -1;
+  }
+  .flight .fl-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+  .flight #fl-heading {
+    font-size: clamp(30px, 7cqw, 52px);
+  }
+  .flight .fl-reference {
+    width: 43%;
+  }
+}
+@container flights (max-width: 530px) {
+  .flight .fl-stub {
+    gap: 16px;
+  }
+  .flight .fl-reference {
+    width: min(100%, 300px);
+  }
+  .flight #fl-ticket dl {
+    grid-template-columns: 1fr auto;
+  }
+  .flight .fl-name {
+    grid-column: 1 / -1;
+  }
+  .flight .fl-stub strong {
+    margin-bottom: 4px;
+  }
+}
+@container flights (max-width: 375px) {
+  .flight .fl-pair {
+    grid-template-columns: 1fr;
+  }
+  .flight .fl-actions {
+    column-gap: 14px;
+  }
+  .flight .fl-row {
+    column-gap: 4px;
+  }
+}
+.print-credit {
+  display: none;
+}
+@media print {
+  .print-credit {
+    display: block;
+    color: #172534;
+    font:
+      10px/1.4 Arial,
+      sans-serif;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  body:has(#fl-ticket) *:not(:has(#fl-ticket), #fl-ticket, #fl-ticket *) {
+    display: none !important;
+  }
+  body:has(#fl-ticket),
+  body *:has(#fl-ticket) {
+    display: block !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+  #fl-ticket {
+    max-width: 165mm;
+    margin: 1cm auto;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+  </style>
+</head>
+<body class="lesson html-page" id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap nav-bar">
+      <a href="index.html#top" class="identity" aria-label="Nischal Kandel home"><svg width="70" height="36" class="monogram" viewBox="0 0 74 38" aria-hidden="true" fill="currentColor"><path d="M0 35 8 3h9l10 18 4.5-18H40l-8 32h-8L13.5 16 9 35zm36 0 8-32h9l-3.4 13.5L64 3h10L56 20 67 35H56l-8-12-3 12z"/></svg></a>
+      <nav id="navigation" aria-label="Primary">
+        <a href="index.html#top">Home</a>
+        <div class="demos-menu">
+          <button type="button" id="browse" aria-expanded="false" aria-controls="browse-list" class="current">Demos <svg class="i-down" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+          <div id="browse-list" hidden>
+            <a href="index.html#demos">All demos</a>
+            <a href="stack.html">Full stack development</a>
+            <a href="html.html">HTML</a>
+            <a href="css.html">CSS</a>
+            <a href="bootstrap.html">Bootstrap</a>
+            <a href="javascript.html">JavaScript</a>
+          </div>
+        </div>
+        <a href="index.html#about">About</a>
+      </nav>
+      <div class="prefs">
+        <button id="audio" type="button" aria-pressed="false" aria-label="Sound effects"><svg class="i-sound" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4M6 7v10m4-13v16m4-13v10m4-9v8m4-6v4"/></svg><span>Sound off</span></button>
+        <button id="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="i-moon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14a9 9 0 0 1-11-11A9 9 0 1 0 20.5 14Z"/></svg><svg class="i-sun" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2 2m11.6 11.6 2 2M4.2 19.8l2-2M17.8 6.2l2-2"/></svg></button>
+        <button id="nav-toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label="Navigation"><svg class="i-menu" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7H22 M2 16H22"/></svg><svg class="i-close" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <header class="lesson-head">
+      <div class="trail"><a href="index.html#demos">All demos</a> / <span>HTML</span></div>
+      <div class="lesson-line">
+        <h1>Mountain flight</h1>
+        <button class="subtle" type="button" id="source-open" aria-haspopup="dialog"><svg class="i-code" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18"/></svg> View code</button>
+      </div>
+      <p class="demo-hint">Choose <strong>Use example</strong> and change the email to <strong>alex</strong>. Inspect the validation table, fix the email and select <strong>Create pass</strong> to print or download a calendar file.</p>
+    </header>
+    <section class="lab" aria-label="Mountain flight demo">
+      <h2 class="sr-only">Mountain flight controls and preview</h2>
+      <div id="experiment">
+<div class="flight">
+  <form id="pass-form" autocomplete="off">
+    <div class="fl-row">
+      <label for="visitor">Passenger name</label>
+      <button id="pass-fill" type="button" class="fl-link">Use example</button>
+    </div>
+    <input id="visitor" name="visitor" required maxlength="40" pattern=".*\S.*"
+           title="Enter a name with at least one visible character" placeholder="Alex Rai">
+
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" required maxlength="100"
+           placeholder="alex@example.org" aria-describedby="fl-privacy">
+    <small id="fl-privacy">Use sample details. This form sends and stores nothing.</small>
+
+    <div class="fl-pair">
+      <div>
+        <label for="route">Fly over</label>
+        <select id="route" name="route">
+          <option value="everest">Mount Everest</option>
+          <option value="manaslu">Manaslu</option>
+          <option value="annapurna">Annapurna I</option>
+        </select>
+      </div>
+      <div>
+        <label for="fl-date">Flight date</label>
+        <input id="fl-date" name="day" type="date" required>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Departure in Nepal time</legend>
+      <label><input type="radio" name="time" value="06:30" checked> 06:30</label>
+      <label><input type="radio" name="time" value="09:00"> 09:00</label>
+    </fieldset>
+
+    <div class="fl-actions">
+      <button type="submit" class="fl-primary">Create pass</button>
+      <button type="reset" class="fl-link">Reset</button>
+    </div>
+    <details>
+      <summary>Inspect HTML validation</summary>
+      <table>
+        <caption>How the browser checks each field</caption>
+        <thead><tr><th scope="col">Field</th><th scope="col">Constraint</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Name</th><td>required, pattern</td><td id="fl-check-name"></td></tr>
+          <tr><th scope="row">Email</th><td>required, email</td><td id="fl-check-email"></td></tr>
+          <tr><th scope="row">Date</th><td>required, min, max</td><td id="fl-check-date"></td></tr>
+        </tbody>
+      </table>
+    </details>
+  </form>
+
+  <div class="fl-preview">
+    <article id="fl-ticket" aria-labelledby="fl-heading" tabindex="-1">
+      <div class="fl-photo">
+        <img id="pass-art" src="photos/everest.jpg" alt="">
+        <h3 id="fl-heading">Mount Everest</h3>
+      </div>
+      <dl>
+        <div class="fl-name"><dt>Passenger</dt><dd id="pass-name">Your name</dd></div>
+        <div><dt>Flight</dt><dd id="fl-number">NK 61</dd></div>
+        <div><dt>Round trip from</dt><dd id="fl-origin">Kathmandu</dd></div>
+        <div><dt>Flight date</dt><dd id="pass-date">Choose date</dd></div>
+        <div><dt>Departure</dt><dd><time id="pass-time">06:30</time></dd></div>
+      </dl>
+      <div class="fl-stub">
+        <div>
+          <strong id="pass-state">Boarding pass preview</strong>
+          <span>Fictional flight for demonstration only</span>
+        </div>
+        <div class="fl-reference">
+          <svg aria-hidden="true" id="fl-bars" viewBox="0 0 150 20" preserveAspectRatio="none">
+            <path fill="#11202b"></path>
+          </svg>
+          <span id="fl-code"></span>
+        </div>
+      </div>
+      <p class="print-credit"></p>
+    </article>
+    <p id="pass-result" role="status">Create the sample pass to print it or download a calendar file.</p>
+    <div class="fl-actions" id="fl-exports" hidden>
+      <button id="pass-print" type="button" class="fl-primary">Print pass</button>
+      <a id="fl-calendar" class="fl-link">Download calendar (.ics)</a>
+    </div>
+  </div>
+</div>
+      </div>
+    </section>
+    <section class="learn" aria-labelledby="how">
+      <h2 id="how">What the browser checks</h2>
+      <p class="lesson-intro">HyperText Markup Language (HTML) gives a page structure and meaning. This fictional boarding pass uses native form controls, browser validation and a printable travel document.</p>
+      <div class="guide">
+        <div>
+          <h3>Structure the page for people and tools</h3>
+          <p>The flight form pairs every text field with a label. Its <code>for</code> attribute matches the field’s ID, so clicking the label moves focus to the input. The field’s <code>name</code> becomes its key when the script reads <code>FormData</code>.</p>
+          <h3>Use native controls</h3>
+          <p>The two departure times share a name inside a <code>fieldset</code>. Its <code>legend</code> identifies the group, and arrow keys switch the choice. The browser also checks the date range, rejects blank names and recognises a malformed email.</p>
+          <h3>See the validation result</h3>
+          <p>The <code>details</code> disclosure works without a custom click handler. A caption and scoped table headings connect each field with its rule and its current <code>ValidityState</code>. An empty email field reports <code>valueMissing</code>. Entering alex changes the result to <code>typeMismatch</code>.</p>
+        </div>
+        <div>
+          <figure class="snip">
+            <figcaption>HTML form</figcaption>
+            <pre><code class="language-markup">&lt;label for="email"&gt;Email address&lt;/label&gt;
+&lt;input id="email" name="email"
+       type="email" required
+       maxlength="100"
+       aria-describedby="fl-privacy"&gt;</code></pre>
+          </figure>
+          <p>The browser checks syntax before firing submit. It cannot prove that the address belongs to the visitor. The description tells people to use sample details. A booking service would also need server-side checks.</p>
+          <h3>From form to pass</h3>
+          <p>JavaScript reads the fields and fills the <code>article</code>. Its description list pairs each label with a value. The barcode encodes the date and flight number. Neither the barcode nor the calendar file contains the passenger’s email or name.</p>
+        </div>
+      </div>
+      <div class="reading">
+        <strong>Further reading</strong>
+        <a href="https://html.spec.whatwg.org/multipage/forms.html" target="_blank" rel="noopener">HTML forms</a>
+        <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constraint-validation" target="_blank" rel="noopener">Constraint validation</a>
+        <a href="https://www.w3.org/WAI/tutorials/forms/grouping/" target="_blank" rel="noopener">Grouping controls</a>
+      </div>
+    </section>
+  </main>
+  <nav aria-label="Project navigation" class="pager">
+    <div class="wrap">
+      <a href="stack.html"><small>Previous demo</small>Summit log</a>
+      <a href="css.html"><small>Next demo</small>Postcard studio</a>
+    </div>
+  </nav>
+  <dialog id="reader" aria-labelledby="reader-heading">
+    <div class="reader-contents">
+      <div class="lesson-line">
+        <h2 id="reader-heading">Demo source</h2>
+        <button type="button" id="source-close" aria-label="Close source"><svg class="i-close" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <div class="lesson-line">
+        <select id="source-choice" aria-label="Source file">
+          <option value="experiment/markup">HTML</option>
+          <option value="demo-css/css">CSS</option>
+          <option value="demo-js/javascript">JavaScript</option>
+          
+        </select>
+        <button class="subtle" id="copy-code" type="button" aria-live="polite">Copy code</button>
+      </div>
+      <pre tabindex="0" role="region" aria-label="Code listing"><code id="source-code"></code></pre>
+    </div>
+  </dialog>
+  
+  <script>
+    window.initialMarkup = document.getElementById('experiment').innerHTML.trim();
+  </script>
+  <script id="demo-js">
+(() => {
+  const credits = {
+    manaslu: 'Manaslu (8,163m) by Samdesherpa',
+    everest: 'Everest Nuptse sunset panorama by Konstantin Viktorov',
+    annapurna: 'Annapurna 1 by Wang Lama Humla',
+  };
+  const id = (name) => document.getElementById(name);
+  const form = id('pass-form');
+  const fields = form.elements;
+  const routes = {
+    everest: { origin: 'Kathmandu', flight: 61 },
+    manaslu: { origin: 'Kathmandu', flight: 71 },
+    annapurna: { origin: 'Pokhara', flight: 81 },
+  };
+  const dateFormat = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  let calendarURL;
+
+  function nepalDay(offset) {
+    return new Date(Date.now() + (345 + offset * 1440) * 60000).toISOString().slice(0, 10);
+  }
+
+  function setDates() {
+    fields.day.min = nepalDay(1);
+    fields.day.max = nepalDay(365);
+    fields.day.defaultValue = nepalDay(7);
+  }
+
+  function validationStatus(input) {
+    const checks = [
+      'badInput',
+      'valueMissing',
+      'typeMismatch',
+      'patternMismatch',
+      'rangeUnderflow',
+      'rangeOverflow',
+      'tooLong',
+    ];
+    return (
+      checks.find((key) => input.validity[key]) || (input.validity.valid ? 'valid' : 'invalid')
+    );
+  }
+
+  function drawBarcode(reference) {
+    const wide = ['23', '04', '14', '01', '24', '02', '12', '34', '03', '13'];
+    let x = 10;
+    let path = '';
+    if (reference) {
+      for (const digit of '*' + reference + '*') {
+        const marker = digit === '*';
+        const pair = marker ? '23' : wide[Number(digit)];
+        for (let i = 0; i < 5; i++) {
+          const width = pair.includes(String(i)) ? 2 : 1;
+          path += 'M' + x + ' 0h' + width + 'v20h-' + width + 'Z';
+          x += width + (i === (marker ? 0 : 1) ? 2 : 1);
+        }
+      }
+    }
+    id('fl-bars').querySelector('path').setAttribute('d', path);
+    id('fl-code').textContent = reference;
+  }
+
+  function makeCalendar(day, time, origin, summit, reference) {
+    const stamp = (date) => date.toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z';
+    const start = new Date(day + 'T' + time + ':00+05:45');
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Nischal Kandel//Scenic flights//EN',
+      'BEGIN:VEVENT',
+      'UID:' + reference + '@sample.invalid',
+      'DTSTAMP:' + stamp(new Date()),
+      'DTSTART:' + stamp(start),
+      'DTEND:' + stamp(new Date(start.getTime() + 3600000)),
+      'SUMMARY:Sample scenic flight over ' + summit,
+      'LOCATION:' + origin + ' Airport',
+      'DESCRIPTION:Fictional flight for a web development demo.',
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n');
+    calendarURL = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    id('fl-calendar').href = calendarURL;
+    id('fl-calendar').download = 'sample-' + reference + '.ics';
+  }
+
+  function render(created = false) {
+    const data = new FormData(form);
+    const route = routes[data.get('route')];
+    const summit = fields.route.selectedOptions[0].textContent;
+    const day = data.get('day');
+    const time = data.get('time');
+    const flight = route.flight + (time === '09:00' ? 1 : 0);
+    const validDate = day && fields.day.validity.valid;
+    const reference = validDate ? day.slice(2).replaceAll('-', '') + flight : '';
+    id('fl-check-name').textContent = validationStatus(fields.visitor);
+    id('fl-check-email').textContent = validationStatus(fields.email);
+    id('fl-check-date').textContent = validationStatus(fields.day);
+    id('pass-name').textContent = data.get('visitor').trim() || 'Your name';
+    id('fl-number').textContent = 'NK ' + flight;
+    id('fl-origin').textContent = route.origin;
+    id('pass-time').textContent = time;
+    if (validDate) {
+      const date = document.createElement('time');
+      date.dateTime = day;
+      date.textContent = dateFormat.format(fields.day.valueAsDate);
+      id('pass-date').replaceChildren(date);
+    } else {
+      id('pass-date').textContent = 'Choose date';
+    }
+    const photo = 'photos/' + data.get('route') + '.jpg';
+    if (id('pass-art').getAttribute('src') !== photo) id('pass-art').src = photo;
+    id('fl-heading').textContent = summit;
+    const selected = data.get('route');
+    const version = selected === 'everest' ? '3.0' : '4.0';
+    document.querySelector('.print-credit').textContent =
+      credits[selected] +
+      ' (cropped). Wikimedia Commons. CC BY-SA ' +
+      version +
+      ' — creativecommons.org/licenses/by-sa/' +
+      version +
+      '/';
+    drawBarcode(reference);
+
+    if (calendarURL) {
+      URL.revokeObjectURL(calendarURL);
+      calendarURL = null;
+      id('fl-calendar').removeAttribute('href');
+    }
+    if (created) makeCalendar(day, time, route.origin, summit, reference);
+    id('pass-state').textContent = created ? 'Sample boarding pass' : 'Boarding pass preview';
+    id('fl-exports').hidden = !created;
+    const status = created
+      ? 'Your pass is ready. The calendar file contains a one-hour sample flight.'
+      : 'Create the sample pass to print it or download a calendar file.';
+    if (id('pass-result').textContent !== status) id('pass-result').textContent = status;
+  }
+
+  form.addEventListener('input', () => render());
+  form.addEventListener('reset', () =>
+    requestAnimationFrame(() => {
+      setDates();
+      render();
+    })
+  );
+  id('pass-fill').addEventListener('click', () => {
+    fields.visitor.value = 'Alex Rai';
+    fields.email.value = 'alex@example.org';
+    fields.day.value = nepalDay(7);
+    render();
+    fields.email.focus();
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    render(true);
+    id('fl-ticket').focus({ preventScroll: true });
+    if (form.parentElement.clientWidth < 805) id('fl-ticket').scrollIntoView({ block: 'center' });
+  });
+  id('pass-print').addEventListener('click', () => window.print());
+  setDates();
+  render();
+})();
+  </script>
+  <footer class="footer wrap">
+    <span>Nischal Kandel</span>
+    <a href="credits.html">Photography &amp; credits</a>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>

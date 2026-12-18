@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ridge radio — JavaScript — Nischal Kandel</title>
+  <meta name="description" content="Program a beat, change the swing and download your loop.">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <script>
+    try {
+      if (localStorage.getItem('nk.theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+    document.documentElement.dataset.bsTheme = document.documentElement.dataset.theme;
+  </script>
+  
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="vendor/prism.min.js" data-manual></script>
+  <script defer src="assets/site.js"></script>
+  <style id="demo-css">
+.beats {
+  --deck: #101b2b;
+  --divider: #3c495a;
+  --subtle: #b9c7d9;
+  --signal: #ff713e;
+  --gap: clamp(3px, 0.65cqi, 9px);
+  --gutter: clamp(8px, 3.2cqi, 42px);
+  --voice: clamp(39px, 11cqi, 98px);
+  container: sequencer / inline-size;
+  background: var(--deck);
+  color: #f9fbff;
+  color-scheme: dark;
+  font: 500 1rem/1.4 var(--sans, system-ui, sans-serif);
+}
+
+.beats *,
+.beats *::before,
+.beats *::after {
+  box-sizing: border-box;
+}
+.beats [hidden] {
+  display: none !important;
+}
+.beats p {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+.beats :is(button, select, input) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  border: 1px solid #667486;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: 600 0.895rem var(--sans, system-ui, sans-serif);
+  letter-spacing: 0;
+  padding: 0.5rem 1rem;
+  text-transform: none;
+  cursor: pointer;
+  box-shadow: none;
+}
+.beats option {
+  color: white;
+  background: var(--deck);
+}
+.beats button:disabled {
+  cursor: default;
+  color: #8a9ab0;
+  border-color: #394659;
+}
+.beats :is(button, input, select):focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+  z-index: 1;
+}
+.beats .beats-toolbar,
+.beats .beats-tools,
+.beats .beats-entries {
+  display: grid;
+  align-items: center;
+  gap: clamp(16px, 3.3cqi, 52px);
+  padding: clamp(16px, 2.4cqi, 28px) var(--gutter);
+}
+.beats .beats-toolbar {
+  grid-template-columns: auto auto 1fr 1fr;
+}
+.beats .beats-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--signal);
+  color: var(--deck);
+  border-color: var(--signal);
+  font-weight: 750;
+  min-width: 115px;
+  min-height: 48px;
+}
+.beats .beats-play:disabled {
+  background: #384455;
+  color: #d4dcea;
+  border-color: #384455;
+}
+.beats .beats-play.is-playing {
+  background: white;
+  border-color: white;
+}
+.beats-play:not(.is-playing) .beats-stop,
+.beats-play.is-playing .beats-triangle {
+  display: none;
+}
+.beats .beats-toolbar label {
+  margin: 0;
+  color: var(--subtle);
+  font-size: 0.9rem;
+}
+.beats .beats-selector {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.beats .beats-selector select {
+  flex: 1;
+  min-height: 48px;
+  padding-inline: 0.8rem;
+  color: white;
+}
+.beats .beats-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  font-size: 0.9rem;
+}
+.beats .beats-slider output {
+  font: 500 0.86rem/1.5 var(--mono, monospace);
+  color: white;
+}
+.beats .beats-slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--signal);
+  border: 0;
+  min-height: 24px;
+}
+.beats-panel {
+  padding: 0 var(--gutter);
+  font: 500 clamp(11px, 2.4cqi, 14px) / 1.5 var(--mono, monospace);
+}
+.beats-row,
+.beats-strip {
+  display: grid;
+  grid-template-columns: var(--voice) repeat(8, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--gap);
+}
+.beats-strip {
+  border-block: 1px solid var(--divider);
+  color: var(--subtle);
+  padding-block: 12px;
+}
+.beats-wave {
+  position: relative;
+  grid-column: 2 / -1;
+  height: clamp(42px, 7cqi, 74px);
+}
+.beats-wave canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.beats-wave i {
+  position: absolute;
+  width: 2px;
+  inset: 0 auto 0 0;
+  background: var(--signal);
+}
+.beats-numbers {
+  min-height: 38px;
+  color: var(--subtle);
+}
+.beats-numbers span:not(:first-child) {
+  text-align: center;
+}
+.beats-numbers span:nth-child(even) {
+  color: white;
+  font-weight: 700;
+}
+.beats-numbers span.is-now {
+  color: var(--signal);
+}
+#beats-pads {
+  display: grid;
+  gap: var(--gap);
+}
+#beats-pads .beats-row:nth-child(4) {
+  margin-top: var(--gap);
+}
+.beats .beats-pad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(34px, 5cqi, 50px);
+  height: auto;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: #2a374b;
+  appearance: none;
+  touch-action: manipulation;
+}
+.beats .beats-pad:nth-child(even) {
+  background: #3b495e;
+}
+.beats .beats-pad[aria-pressed='true'] {
+  background: var(--signal);
+}
+.beats .beats-pad[aria-pressed='true']::after {
+  content: '';
+  width: clamp(7px, 1.7cqi, 16px);
+  height: 3px;
+  background: var(--deck);
+}
+.beats .beats-pad.is-now {
+  box-shadow: inset 0 0 0 2px #f1f6ff;
+}
+.beats .beats-pad.is-now[aria-pressed='true'] {
+  background: white;
+}
+.beats .beats-pad:active {
+  transform: translateY(1px);
+}
+.beats .beats-tools {
+  grid-template-columns: auto auto 1fr auto auto;
+  gap: 10px;
+}
+#beats-save {
+  color: var(--subtle);
+  font-size: 0.84rem;
+  padding-inline: 6px;
+}
+#beats-export:enabled {
+  background: #edf1f7;
+  border-color: #edf1f7;
+  color: var(--deck);
+}
+#beats-transfer,
+.beats .beats-help {
+  padding: 16px var(--gutter);
+  border-top: 1px solid var(--divider);
+  color: var(--subtle);
+  font-size: 0.9rem;
+}
+.beats .beats-entries {
+  grid-template-columns: 1fr auto auto;
+  padding: 12px 0 0;
+  gap: 10px;
+}
+#beats-code {
+  padding: 0 0.6rem;
+  width: 100%;
+  cursor: text;
+  background: #1d2a3d;
+  color: white;
+  font: 0.86rem var(--mono, monospace);
+}
+.beats #beats-message:not(:empty) {
+  margin-top: 0.65rem;
+  color: white;
+}
+.beats #beats-status:not(:empty) {
+  padding: 0 var(--gutter) 14px;
+  color: white;
+  font-size: 0.9rem;
+}
+.beats .beats-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .beats :is(button:enabled, select):hover {
+    border-color: #fff;
+  }
+  .beats .beats-pad:enabled:hover {
+    box-shadow: inset 0 0 0 2px white;
+  }
+  .beats .beats-play:enabled:hover {
+    background: #ffa17a;
+  }
+  #beats-export:enabled:hover {
+    background: white;
+  }
+}
+@container sequencer (max-width: 820px) {
+  .beats .beats-toolbar {
+    grid-template-columns: auto auto 1fr 1fr;
+    gap: 14px;
+  }
+  .beats .beats-selector span {
+    display: none;
+  }
+  .beats .beats-selector {
+    min-width: 0;
+  }
+  .beats .beats-selector select {
+    min-width: 124px;
+  }
+  .beats .beats-play {
+    min-width: 94px;
+  }
+  .beats .beats-tools button {
+    padding-inline: 11px;
+  }
+}
+@container sequencer (max-width: 635px) {
+  .beats .beats-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .beats .beats-selector select {
+    min-width: 0;
+    min-height: 45px;
+    padding-inline: 6px;
+  }
+  .beats .beats-play {
+    min-height: 45px;
+  }
+  .beats .beats-tools {
+    grid-template-columns: auto auto 1fr auto;
+    gap: 8px;
+  }
+  #beats-save {
+    grid-row: 2;
+    grid-column: 1/-1;
+    padding: 0;
+  }
+  .beats .beats-tools button {
+    font-size: 0.83rem;
+    padding-inline: 0.4rem;
+  }
+  .beats .beats-pad:focus-visible {
+    outline-offset: 0;
+    outline-color: #acedff;
+  }
+  .beats .beats-help {
+    font-size: 0.84rem;
+  }
+  .beats-row .beats-note {
+    display: none;
+  }
+  .beats .beats-entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #beats-code {
+    grid-column: 1/-1;
+  }
+}
+@container sequencer (max-width: 418px) {
+  .beats .beats-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #beats-save {
+    grid-row: 3;
+  }
+  .beats .beats-slider {
+    column-gap: 3px;
+  }
+  .beats .beats-toolbar label,
+  .beats .beats-slider output {
+    font-size: 0.8rem;
+  }
+  .beats .beats-slider input {
+    min-height: 32px;
+  }
+  .beats .beats-play,
+  .beats .beats-selector select {
+    font-size: 0.87rem;
+  }
+  .beats .beats-slider output {
+    align-self: center;
+  }
+}
+  </style>
+</head>
+<body class="lesson javascript-page" id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap nav-bar">
+      <a href="index.html#top" class="identity" aria-label="Nischal Kandel home"><svg width="70" height="36" class="monogram" viewBox="0 0 74 38" aria-hidden="true" fill="currentColor"><path d="M0 35 8 3h9l10 18 4.5-18H40l-8 32h-8L13.5 16 9 35zm36 0 8-32h9l-3.4 13.5L64 3h10L56 20 67 35H56l-8-12-3 12z"/></svg></a>
+      <nav id="navigation" aria-label="Primary">
+        <a href="index.html#top">Home</a>
+        <div class="demos-menu">
+          <button type="button" id="browse" aria-expanded="false" aria-controls="browse-list" class="current">Demos <svg class="i-down" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></button>
+          <div id="browse-list" hidden>
+            <a href="index.html#demos">All demos</a>
+            <a href="stack.html">Full stack development</a>
+            <a href="html.html">HTML</a>
+            <a href="css.html">CSS</a>
+            <a href="bootstrap.html">Bootstrap</a>
+            <a href="javascript.html">JavaScript</a>
+          </div>
+        </div>
+        <a href="index.html#about">About</a>
+      </nav>
+      <div class="prefs">
+        <button id="audio" type="button" aria-pressed="false" aria-label="Sound effects"><svg class="i-sound" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4M6 7v10m4-13v16m4-13v10m4-9v8m4-6v4"/></svg><span>Sound off</span></button>
+        <button id="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="i-moon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14a9 9 0 0 1-11-11A9 9 0 1 0 20.5 14Z"/></svg><svg class="i-sun" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2 2m11.6 11.6 2 2M4.2 19.8l2-2M17.8 6.2l2-2"/></svg></button>
+        <button id="nav-toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label="Navigation"><svg class="i-menu" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7H22 M2 16H22"/></svg><svg class="i-close" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <header class="lesson-head">
+      <div class="trail"><a href="index.html#demos">All demos</a> / <span>JavaScript</span></div>
+      <div class="lesson-line">
+        <h1>Ridge radio</h1>
+        <button class="subtle" type="button" id="source-open" aria-haspopup="dialog"><svg class="i-code" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18"/></svg> View code</button>
+      </div>
+      <p class="demo-hint">Press <strong>Play</strong> and tap pads to change the rhythm. Try 120 BPM and 60% swing, then share the pattern or export a WAV file. The header sound switch controls interface clicks only.</p>
+    </header>
+    <section class="lab" aria-label="Ridge radio demo">
+      <h2 class="sr-only">Ridge radio controls and preview</h2>
+      <div id="experiment">
+<div class="beats" id="ridge-radio">
+  <div class="beats-toolbar">
+    <button class="beats-play" id="beats-play" type="button">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path class="beats-triangle" d="M2 1 15 8 2 15Z"/>
+        <path class="beats-stop" d="M2 2h12v12H2Z"/>
+      </svg>
+      <span>Play</span>
+    </button>
+    <label class="beats-selector">
+      <span>Pattern</span>
+      <select id="beats-preset" aria-label="Pattern">
+        <option>Sunrise</option>
+        <option>Ridge walk</option>
+        <option>Campfire</option>
+        <option disabled>Custom</option>
+      </select>
+    </label>
+    <div class="beats-slider">
+      <label for="beats-tempo">Tempo</label>
+      <output id="beats-rate" for="beats-tempo" aria-hidden="true">100 BPM</output>
+      <input id="beats-tempo" type="range" min="60" max="160" value="100">
+    </div>
+    <div class="beats-slider">
+      <label for="beats-swing">Swing</label>
+      <output id="beats-groove" for="beats-swing" aria-hidden="true">50%</output>
+      <input id="beats-swing" type="range" min="50" max="75" value="50" aria-describedby="beats-feel">
+    </div>
+  </div>
+
+  <div class="beats-panel" role="group" aria-label="Eight-step sequencer" aria-describedby="beats-help">
+    <div class="beats-strip" aria-hidden="true">
+      <span id="beats-time">2.40 s</span>
+      <div class="beats-wave">
+        <canvas id="beats-shape"></canvas>
+        <i id="beats-head" hidden></i>
+      </div>
+    </div>
+    <div class="beats-row beats-numbers" aria-hidden="true">
+      <span>Beats</span><span>1</span><span>&amp;</span><span>2</span><span>&amp;</span>
+      <span>3</span><span>&amp;</span><span>4</span><span>&amp;</span>
+    </div>
+    <div id="beats-pads"></div>
+  </div>
+
+  <div class="beats-tools">
+    <button id="beats-undo" type="button" disabled>Undo</button>
+    <button id="beats-clear" type="button">Clear</button>
+    <span id="beats-save"></span>
+    <button id="beats-share" type="button" aria-expanded="false" aria-controls="beats-transfer">Share loop</button>
+    <button id="beats-export" type="button">Export WAV</button>
+  </div>
+  <form id="beats-transfer" hidden>
+    <label for="beats-code" id="beats-instructions">Copy your loop or paste another one to load it.</label>
+    <div class="beats-entries">
+      <input type="text" id="beats-code" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" id="beats-copy">Copy</button>
+      <button type="submit">Load</button>
+    </div>
+    <p id="beats-message" role="status"></p>
+  </form>
+  <p id="beats-status" role="status"></p>
+  <div class="beats-help">
+    <p id="beats-help">Select a pad to hear a note. Use the arrow keys to move and Space to toggle a pad.</p>
+    <p id="beats-feel">Swing delays the notes marked &amp;. Choose 50% for even spacing.</p>
+  </div>
+  <noscript>Enable JavaScript to edit and play the sequencer.</noscript>
+</div>
+      </div>
+    </section>
+    <section class="learn" aria-labelledby="how">
+      <h2 id="how">How a pattern becomes sound</h2>
+      <p class="lesson-intro">JavaScript turns this grid into a playable instrument. Every note is synthesised in the browser, and the waveform shows what you can export as audio.</p>
+      <div class="guide">
+        <div>
+          <h3>Turn an event into a note</h3>
+          <p>Seven arrays store eight switches each. A single listener on the grid finds the clicked button as the event bubbles up. Its data attributes identify a row and a step. The handler saves the previous pattern for undo, toggles a Boolean and updates the existing buttons through the DOM.</p>
+          <h3>Move the offbeat</h3>
+          <p>At 120 beats per minute, each beat lasts 500 ms. Straight eighth notes divide it into two intervals of 250 ms. At 60% swing those intervals become 300 ms and 200 ms. Each beat still lasts half a second.</p>
+          <h3>Keep the loop in time</h3>
+          <p>Web Audio schedules notes ahead using its audio clock. A separate animation frame moves the playhead. For a WAV file, an offline audio context renders two cycles and keeps the second, including the sound that carries over from the final note.</p>
+        </div>
+        <div>
+          <figure class="snip">
+            <figcaption>Pad interaction</figcaption>
+            <pre><code class="language-javascript">const pad = event.target.closest('.beats-pad');
+if (!pad) return;
+const { row, step } = pad.dataset;
+remember();
+loop[row][step] = !loop[row][step];
+render();</code></pre>
+          </figure>
+          <p>A guard ignores clicks outside the buttons. Rendering keeps focus in place and sets aria-pressed to match each pad. Arrow keys move between pads, and Space toggles the focused one.</p>
+          <h3>Share a loop</h3>
+          <p>One byte holds eight on/off switches for a track. Seven bytes become fourteen hexadecimal digits. The share code also records the tempo and swing. Loading checks the length, format and ranges before replacing your current pattern. Browser storage keeps local edits when available.</p>
+        </div>
+      </div>
+      <div class="reading">
+        <strong>Further reading</strong>
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener" target="_blank" rel="noopener">DOM events</a>
+        <a href="https://www.w3.org/TR/webaudio-1.0/" target="_blank" rel="noopener">Web Audio API</a>
+        <a href="https://html.spec.whatwg.org/multipage/webstorage.html" target="_blank" rel="noopener">Web storage</a>
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext/startRendering" target="_blank" rel="noopener">Offline rendering</a>
+      </div>
+    </section>
+  </main>
+  <nav aria-label="Project navigation" class="pager">
+    <div class="wrap">
+      <a href="bootstrap.html"><small>Previous demo</small>Trek planner</a>
+      <a href="index.html#demos"><small>Portfolio</small>All demos</a>
+    </div>
+  </nav>
+  <dialog id="reader" aria-labelledby="reader-heading">
+    <div class="reader-contents">
+      <div class="lesson-line">
+        <h2 id="reader-heading">Demo source</h2>
+        <button type="button" id="source-close" aria-label="Close source"><svg class="i-close" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <div class="lesson-line">
+        <select id="source-choice" aria-label="Source file">
+          <option value="experiment/markup">HTML</option>
+          <option value="demo-css/css">CSS</option>
+          <option value="demo-js/javascript">JavaScript</option>
+          
+        </select>
+        <button class="subtle" id="copy-code" type="button" aria-live="polite">Copy code</button>
+      </div>
+      <pre tabindex="0" role="region" aria-label="Code listing"><code id="source-code"></code></pre>
+    </div>
+  </dialog>
+  
+  <script>
+    window.initialMarkup = document.getElementById('experiment').innerHTML.trim();
+  </script>
+  <script id="demo-js">
+(() => {
+  'use strict';
+  const root = document.getElementById('ridge-radio');
+  if (!root) return;
+  const get = (id) => root.querySelector('#beats-' + id);
+  const pads = get('pads');
+  const numbers = root.querySelector('.beats-numbers').children;
+  const play = get('play'),
+    preset = get('preset'),
+    tempo = get('tempo'),
+    swing = get('swing');
+  const clear = get('clear'),
+    undo = get('undo'),
+    download = get('export');
+  const form = get('transfer'),
+    code = get('code'),
+    message = get('message');
+  const feedback = get('status'),
+    waveform = get('shape'),
+    head = get('head');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const tracks = [
+    { name: 'G5', hz: 784 },
+    { name: 'E5', hz: 659.25 },
+    { name: 'C5', hz: 523.25 },
+    { name: 'Bass' },
+    { name: 'Hat' },
+    { name: 'Snare' },
+    { name: 'Kick' },
+  ];
+  const patterns = {
+    Sunrise: ['...x....', '..x...x.', 'x....x..', 'x...x..x', '.x.x.x.x', '..x...x.', 'x..xx...'],
+    'Ridge walk': [
+      '.x...x.x',
+      'x..x....',
+      'x...x.x.',
+      'x..x..x.',
+      'xxxxxxxx',
+      '..x...x.',
+      'x.x.x.x.',
+    ],
+    Campfire: ['x.......', 'x....x..', 'x..x....', 'x....x..', '...x...x', '....x...', 'x.....x.'],
+  };
+  const steps = 8;
+  const decode = (rows) => rows.map((row) => Array.from(row, (value) => value === 'x'));
+  const edits = [];
+  let loop = decode(patterns.Sunrise);
+  let running = false,
+    exporting = false;
+  let audio,
+    noise,
+    output,
+    session = 0;
+  const key = 'nk.ridge-radio.v1';
+  const snapshot = () => ({
+    loop: loop.map((row) => row.slice()),
+    bpm: +tempo.value,
+    swing: +swing.value,
+  });
+
+  function fragment(state) {
+    const hex = state.loop
+      .map((row) => {
+        const bits = row.reduce((byte, on) => (byte << 1) | Number(on), 0);
+        return bits.toString(16).padStart(2, '0');
+      })
+      .join('');
+    return '#loop=1.' + state.bpm + '.' + state.swing + '.' + hex;
+  }
+
+  function parse(value) {
+    if (typeof value !== 'string' || value.length > 32) return;
+    const match = /^#loop=1\.(\d{2,3})\.(\d{2})\.([\da-f]{14})$/i.exec(value);
+    if (!match) return;
+    const bpm = Number(match[1]),
+      amount = Number(match[2]);
+    if (bpm < 60 || bpm > 160 || amount < 50 || amount > 75) return;
+    const rows = match[3].match(/../g).map((pair) => {
+      const data = parseInt(pair, 16);
+      return Array.from({ length: steps }, (_, step) => Boolean(data & (128 >> step)));
+    });
+    return { loop: rows, bpm, swing: amount };
+  }
+
+  function apply(state) {
+    loop = state.loop;
+    tempo.value = state.bpm;
+    swing.value = state.swing;
+  }
+
+  function remember(state = snapshot()) {
+    edits.push(state);
+    if (edits.length > 64) edits.shift();
+    undo.disabled = false;
+  }
+
+  function save() {
+    if (location.hash.startsWith('#loop=')) {
+      try {
+        history.replaceState(history.state, '', location.href.split('#')[0]);
+      } catch {}
+    }
+    try {
+      localStorage.setItem(key, fragment(snapshot()));
+      get('save').textContent = 'Saved on this device';
+    } catch {
+      get('save').textContent = 'Changes last until reload';
+    }
+  }
+
+  function updateShareField() {
+    if (form.hidden) return;
+    const address = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    code.value = address + fragment(snapshot());
+    message.textContent = '';
+  }
+
+  function toggleShare(visible) {
+    form.hidden = !visible;
+    get('share').setAttribute('aria-expanded', String(visible));
+    if (visible) {
+      updateShareField();
+      code.focus();
+      code.select();
+    }
+  }
+  get('share').addEventListener('click', () => toggleShare(form.hidden));
+  form.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      toggleShare(false);
+      get('share').focus();
+    }
+  });
+  get('copy').addEventListener('click', async () => {
+    updateShareField();
+    try {
+      await navigator.clipboard.writeText(code.value);
+      message.textContent = 'Your loop is on the clipboard.';
+    } catch {
+      code.focus();
+      code.select();
+      message.textContent = 'Use the Copy command to copy the selected text.';
+    }
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const hash = code.value.slice(code.value.indexOf('#')).trim();
+    const next = parse(hash);
+    if (!next) {
+      message.textContent =
+        'This loop is invalid. Paste the complete link or code including #loop=.';
+      return;
+    }
+    if (fragment(next) === fragment(snapshot())) {
+      message.textContent = 'You already have this loop open.';
+      return;
+    }
+    stop();
+    remember();
+    apply(next);
+    render();
+    message.textContent = 'Loop loaded. Press Play to hear it.';
+  });
+
+  const buttons = tracks.map((track, row) => {
+    const line = document.createElement('div');
+    line.className = 'beats-row';
+    const label = document.createElement('span');
+    if (track.hz) {
+      const prefix = document.createElement('span');
+      prefix.className = 'beats-note';
+      prefix.textContent = 'Bell ';
+      label.append(prefix);
+    }
+    label.append(track.name);
+    line.append(label);
+    pads.append(line);
+    return loop[row].map((_, step) => {
+      const pad = document.createElement('button');
+      pad.type = 'button';
+      pad.className = 'beats-pad';
+      pad.dataset.row = row;
+      pad.dataset.step = step;
+      pad.tabIndex = row === 0 && step === 0 ? 0 : -1;
+      pad.setAttribute('aria-label', label.textContent + ', step ' + (step + 1));
+      line.append(pad);
+      return pad;
+    });
+  });
+
+  function updateTiming() {
+    get('rate').value = tempo.value + ' BPM';
+    get('groove').value = swing.value + '%';
+    tempo.setAttribute('aria-valuetext', tempo.value + ' beats per minute');
+    swing.setAttribute('aria-valuetext', swing.value + ' percent swing');
+    get('time').textContent = (240 / Number(tempo.value)).toFixed(2) + 's';
+    updateShareField();
+    requestWave();
+  }
+
+  function render(persist = true) {
+    buttons.forEach((row, r) =>
+      row.forEach((pad, s) => {
+        pad.setAttribute('aria-pressed', String(loop[r][s]));
+      })
+    );
+    const rows = loop.map((row) => row.map((on) => (on ? 'x' : '.')).join(''));
+    preset.value =
+      Object.keys(patterns).find((name) => patterns[name].every((line, i) => rows[i] === line)) ||
+      'Custom';
+    undo.disabled = edits.length === 0;
+    const empty = !loop.some((row) => row.includes(true));
+    clear.disabled = play.disabled = empty;
+    download.disabled = exporting || empty;
+    if (empty) {
+      stop();
+      feedback.textContent = 'Add a note or choose a pattern to start.';
+    } else if (!running) {
+      feedback.textContent = '';
+    }
+    updateTiming();
+    if (persist) save();
+  }
+
+  pads.addEventListener('click', (event) => {
+    const pad = event.target.closest('.beats-pad');
+    if (!pad) return;
+    const { row, step } = pad.dataset;
+    remember();
+    loop[row][step] = !loop[row][step];
+    render();
+    if (!running && loop[row][step]) audition(tracks[row]);
+  });
+  pads.addEventListener('focusin', (event) => {
+    pads.querySelector('[tabindex="0"]').tabIndex = -1;
+    event.target.tabIndex = 0;
+  });
+  pads.addEventListener('keydown', (event) => {
+    const moves = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+    const move = moves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const { row, step } = event.target.dataset;
+    buttons[Number(row) + move[0]]?.[Number(step) + move[1]]?.focus();
+  });
+  preset.addEventListener('change', () => {
+    remember();
+    loop = decode(patterns[preset.value]);
+    render();
+  });
+  clear.addEventListener('click', () => {
+    remember();
+    loop = tracks.map(() => Array(steps).fill(false));
+    render();
+  });
+  undo.addEventListener('click', () => {
+    if (!edits.length) return;
+    apply(edits.pop());
+    render();
+  });
+  for (const slider of [tempo, swing]) {
+    let previous;
+    slider.addEventListener('pointerdown', () => {
+      previous = snapshot();
+    });
+    slider.addEventListener('keydown', () => {
+      previous ??= snapshot();
+    });
+    slider.addEventListener('input', updateTiming);
+    slider.addEventListener('change', () => {
+      if (previous && fragment(previous) !== fragment(snapshot())) remember(previous);
+      previous = null;
+      save();
+    });
+    slider.addEventListener('blur', () => {
+      previous = null;
+    });
+  }
+
+  async function prepareAudio() {
+    if (!audio || audio.state === 'closed') {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      audio = new Audio();
+      noise = makeNoise(audio);
+    }
+    await Promise.race([audio.resume(), new Promise((resolve) => setTimeout(resolve, 1200))]);
+    if (audio.state !== 'running') throw new Error('Audio blocked');
+  }
+  async function audition(track) {
+    const token = session;
+    try {
+      await prepareAudio();
+      if (token !== session || document.hidden) return;
+      const preview = audio.createGain();
+      preview.gain.value = 0.42;
+      preview.connect(audio.destination);
+      sound(track, audio.currentTime, audio, preview, noise);
+      setTimeout(() => preview.disconnect(), 800);
+    } catch {
+      if (token === session) feedback.textContent = 'Enable audio in your browser to hear notes.';
+    }
+  }
+  function makeNoise(context) {
+    const buffer = context.createBuffer(
+      1,
+      Math.ceil(context.sampleRate * 0.25),
+      context.sampleRate
+    );
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+
+  function sound(track, time, context = audio, bus = output, hiss = noise) {
+    function envelope(node, level, duration) {
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0, time);
+      gain.gain.linearRampToValueAtTime(level, time + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      node.connect(gain);
+      gain.connect(bus);
+    }
+    function tone(hz, type, level, duration, endHz) {
+      const osc = context.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(hz, time);
+      if (endHz) osc.frequency.exponentialRampToValueAtTime(endHz, time + 0.095);
+      envelope(osc, level, duration);
+      osc.start(time);
+      osc.stop(time + duration);
+    }
+
+    if (track.hz) {
+      tone(track.hz, 'sine', 0.16, 0.59);
+      tone(track.hz * 2, 'triangle', 0.035, 0.18);
+    } else if (track.name === 'Bass') {
+      tone(110, 'triangle', 0.27, 0.45);
+    } else if (track.name === 'Kick') {
+      tone(152, 'sine', 0.52, 0.34, 47);
+    } else {
+      const hat = track.name === 'Hat';
+      const hit = context.createBufferSource();
+      const filter = context.createBiquadFilter();
+      hit.buffer = hiss;
+      filter.type = hat ? 'highpass' : 'bandpass';
+      filter.frequency.value = hat ? 7000 : 2100;
+      hit.connect(filter);
+      envelope(filter, hat ? 0.12 : 0.36, hat ? 0.075 : 0.22);
+      hit.start(time);
+      if (!hat) tone(184, 'triangle', 0.17, 0.15);
+    }
+  }
+
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const rate = 44100;
+  download.hidden = !Offline;
+  let cacheKey, cache, samples, drawTimer;
+  const interval = (step, bpm, amount) => (60 / bpm) * (step % 2 ? 1 - amount : amount);
+
+  async function renderAudio(state) {
+    const frames = Math.round((rate * 240) / state.bpm);
+    const offline = new Offline(1, frames * 2, rate);
+    const bus = offline.createGain();
+    bus.gain.value = 0.5;
+    bus.connect(offline.destination);
+    const hiss = makeNoise(offline);
+    let time = 0;
+    for (let step = 0; step < steps * 2; step++) {
+      tracks.forEach((track, row) => {
+        if (state.loop[row][step % steps]) sound(track, time, offline, bus, hiss);
+      });
+      time += interval(step, state.bpm, state.swing / 100);
+      if (step === steps - 1) time = frames / rate;
+    }
+    const rendered = await offline.startRendering();
+    return rendered.getChannelData(0).subarray(frames);
+  }
+
+  function getAudio(state) {
+    const id = fragment(state);
+    if (cacheKey !== id) {
+      cacheKey = id;
+      cache = renderAudio(state).catch((error) => {
+        if (cacheKey === id) cacheKey = undefined;
+        throw error;
+      });
+    }
+    return cache;
+  }
+
+  function drawWave() {
+    const ctx = waveform.getContext('2d');
+    if (!ctx) return;
+    const width = waveform.clientWidth,
+      height = waveform.clientHeight;
+    const scale = Math.min(2, window.devicePixelRatio || 1);
+    waveform.width = Math.round(width * scale);
+    waveform.height = Math.round(height * scale);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#9db5ce';
+    const bars = Math.floor(width / 3);
+    for (let index = 0; index < bars; index++) {
+      let peak = 0;
+      if (samples) {
+        const size = samples.length / bars;
+        for (let i = Math.floor(size * index); i < size * (index + 1); i++) {
+          peak = Math.max(peak, Math.abs(samples[i]));
+        }
+      } else {
+        const step = (index / bars) * steps;
+        const count = loop.filter((row) => row[Math.floor(step)]).length;
+        peak = (count / 6) * (1 - (step % 1));
+      }
+      const bar = Math.min(height, Math.max(1.5, Math.sqrt(peak * 2.6) * height));
+      ctx.fillRect(index * 3, (height - bar) / 2, 2, bar);
+    }
+  }
+
+  function requestWave() {
+    clearTimeout(drawTimer);
+    drawTimer = setTimeout(async () => {
+      const state = snapshot();
+      let peaks = null;
+      if (Offline) {
+        try {
+          peaks = await getAudio(state);
+        } catch {}
+      }
+      if (fragment(state) === fragment(snapshot())) {
+        samples = peaks;
+        drawWave();
+      }
+    }, 80);
+  }
+  new ResizeObserver(drawWave).observe(waveform);
+
+  download.addEventListener('click', async () => {
+    const state = snapshot();
+    exporting = download.disabled = true;
+    download.textContent = 'Rendering…';
+    try {
+      const wav = encodeWav(await getAudio(state), rate);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(wav);
+      link.download = 'ridge-radio-' + state.bpm + 'bpm.wav';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      feedback.textContent = 'Audio export was unavailable. Your pattern is unchanged.';
+    } finally {
+      download.textContent = 'Export WAV';
+      download.disabled = play.disabled;
+      exporting = false;
+    }
+  });
+
+  function encodeWav(samples, rate) {
+    const bytes = samples.length * 2;
+    const view = new DataView(new ArrayBuffer(44 + bytes));
+    const label = (offset, words) => {
+      for (let i = 0; i < words.length; i++) view.setUint8(offset + i, words.charCodeAt(i));
+    };
+    label(0, 'RIFF');
+    view.setUint32(4, 36 + bytes, true);
+    label(8, 'WAVEfmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    label(36, 'data');
+    view.setUint32(40, bytes, true);
+    samples.forEach((x, i) =>
+      view.setInt16(44 + 2 * i, Math.round(Math.min(1, Math.max(-1, x)) * 32767), true)
+    );
+    return new Blob([view.buffer], { type: 'audio/wav' });
+  }
+
+  let timer, frame, nextTime, nextStep;
+  const upcoming = [];
+  function highlight(step) {
+    for (let s = 0; s < steps; s++) {
+      numbers[s + 1].classList.toggle('is-now', s === step);
+      buttons.forEach((row) => row[s].classList.toggle('is-now', s === step));
+    }
+  }
+
+  const now = () => (output ? audio.currentTime : performance.now() / 1000);
+  function schedule() {
+    const clock = now();
+    if (nextTime < clock - 0.08) nextTime = clock;
+    while (nextTime < clock + 0.08) {
+      if (output)
+        tracks.forEach((track, row) => {
+          if (loop[row][nextStep]) sound(track, nextTime);
+        });
+      const amount = Number(swing.value) / 100;
+      const duration = interval(nextStep, Number(tempo.value), amount);
+      const part = nextStep % 2 ? 1 - amount : amount;
+      const position = Math.floor(nextStep / 2) + (nextStep % 2 ? amount : 0);
+      upcoming.push({ step: nextStep, time: nextTime, duration, part, position });
+      nextTime += duration;
+      nextStep = (nextStep + 1) % steps;
+    }
+  }
+  let current;
+  function paint() {
+    const clock = now();
+    while (upcoming.length && upcoming[0].time <= clock) {
+      current = upcoming.shift();
+      highlight(current.step);
+    }
+    if (current && !reducedMotion.matches) {
+      const fraction = Math.min(1, (clock - current.time) / current.duration);
+      head.hidden = false;
+      head.style.left = (current.position + fraction * current.part) * 25 + '%';
+    } else head.hidden = true;
+    frame = requestAnimationFrame(paint);
+  }
+
+  function stop() {
+    running = false;
+    session++;
+    clearInterval(timer);
+    cancelAnimationFrame(frame);
+    upcoming.length = 0;
+    current = null;
+    head.hidden = true;
+    if (output) {
+      const bus = output;
+      bus.gain.setTargetAtTime(0, audio.currentTime, 0.004);
+      setTimeout(() => bus.disconnect(), 50);
+      output = null;
+    }
+    highlight(-1);
+    play.classList.remove('is-playing');
+    play.querySelector('span').textContent = 'Play';
+    feedback.textContent = '';
+  }
+  async function start() {
+    const token = ++session;
+    running = true;
+    feedback.textContent = '';
+    play.classList.add('is-playing');
+    play.querySelector('span').textContent = 'Stop';
+    try {
+      await prepareAudio();
+      if (token !== session) return;
+      output = audio.createGain();
+      output.gain.value = 0.5;
+      output.connect(audio.destination);
+    } catch {
+      if (token !== session) return;
+      output = null;
+      feedback.textContent =
+        'Playing a silent preview. Enable sound in your browser and press Play again.';
+    }
+    nextStep = 0;
+    nextTime = now() + 0.025;
+    schedule();
+    timer = setInterval(schedule, 25);
+    paint();
+  }
+
+  function loadFragment() {
+    const state = parse(location.hash);
+    if (!state) {
+      if (location.hash.startsWith('#loop='))
+        feedback.textContent = 'The link contains an invalid loop. Your pattern is unchanged.';
+      return;
+    }
+    stop();
+    remember();
+    apply(state);
+    render(false);
+    get('save').textContent = 'Shared loop';
+  }
+
+  play.addEventListener('click', () => (running ? stop() : start()));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && running) stop();
+  });
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('hashchange', loadFragment);
+  try {
+    const saved = parse(localStorage.getItem(key));
+    if (saved) apply(saved);
+    get('save').textContent = saved ? 'Saved on this device' : 'Autosave on';
+  } catch {
+    get('save').textContent = 'Changes last until reload';
+  }
+  render(false);
+  loadFragment();
+})();
+  </script>
+  <footer class="footer wrap">
+    <span>Nischal Kandel</span>
+    <a href="credits.html">Photography &amp; credits</a>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>
